@@ -205,13 +205,20 @@ main{max-width:1196px}
 #insights .blk:focus-visible{outline-offset:-2px;z-index:2}
 #insights .colhead{background:transparent}
 #insights .wgrid{min-width:740px;padding:2px 1px 9px;grid-template-columns:44px repeat(7,minmax(0,1fr))}
-#insights .colhead .t,#insights .card .f{flex-wrap:wrap;gap:2px 6px}
+#insights .colhead .t{flex-wrap:wrap;gap:2px 6px}
+#insights .card .f{flex-wrap:nowrap;white-space:nowrap;align-items:center}
+#insights .card .compact{justify-content:flex-start;gap:4px}
+#insights .chart-frame{min-width:0;display:block}
+#insights .lane .seg2{container:session-block / inline-size;padding:0}
+#insights .seg2-label{display:block;padding:0 6px;overflow:hidden;text-overflow:ellipsis}
+@container session-block (width < 64px){#insights .seg2-label{display:none}}
 #insights .colhead .t span,#insights .card .f span{white-space:nowrap}
 #insights .mult{grid-template-columns:repeat(7,minmax(0,1fr))}
 #insights .card{min-width:0;text-align:left}
 #insights .card:disabled,#insights .colhead:disabled{opacity:1}
 #insights [data-open-day],#insights [data-jump]{cursor:pointer}
-#insights .cross-tip{position:absolute;bottom:32px;left:50%;width:max-content;max-width:98%;transform:translateX(-50%);font:500 11px/16px var(--num);background:var(--fill);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:4px 8px;pointer-events:none}
+#redesign{position:relative}
+.cross-tip{position:absolute;z-index:6;width:max-content;max-width:min(92%,calc(100vw - 16px));font:500 11px/16px var(--num);background:var(--fill);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:4px 8px;pointer-events:none}
 #insights .act{grid-template-columns:minmax(100px,200px) minmax(24px,1fr) auto 22px;gap:8px}
 #insights .an{display:block;text-overflow:ellipsis}
 #insights .an i{margin-right:8px}
@@ -228,7 +235,7 @@ main{max-width:1196px}
 #insights:not([hidden])~#sessions .starttime small{display:inline}
 #insights:not([hidden])~#sessions .starttime small::before{content:"–"}
 #insights:not([hidden])~#sessions .starttime{flex-basis:91px;white-space:nowrap}
-@container(min-width:801px){#insights .colhead .t,#insights .card .f{font-size:clamp(10px,1.05cqw,11px)}}
+@container(min-width:801px){#insights .colhead .t{font-size:clamp(10px,1.05cqw,11px)}}
 #insights [style*="view-transition-name"]{display:inline-block}
 #insights .end-label{paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 </style></head><body><main>
@@ -245,8 +252,8 @@ main{max-width:1196px}
 <div class="toolbar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><div class="page-seg" role="group" aria-label="Page"><button data-page="today" title="Today · ⌥⌘1">Today</button><button data-page="progress" title="Progress · ⌥⌘2">Progress</button></div><div class="period-title"><h1 id="period-title" tabindex="-1">Today</h1><span id="period-caption" class="caption secondary" title="America/New_York · GMT −05:00">Friday, November 27</span></div>
 <div class="toolbar-run" hidden role="group" aria-label="Running session"><i class="glyph" aria-hidden="true"></i><span class="run-name"></span><span class="num" data-toolbar-elapsed></span><button class="cmd" type="button" data-action="toolbar-stop">Stop <span class="shortcut">⌘.</span></button></div>
 <div id="scope-switch" class="page-seg" role="group" aria-label="Progress scope" hidden><button data-scope="day">Day</button><button data-scope="week">Week</button></div><div class="arrows"><button id="prev-period" aria-label="Previous day">‹</button><button id="next-period" disabled aria-label="Next day">›</button><button id="jump-period" hidden></button></div></div>
-<div class="work"><div class="top"><div id="composer"></div><section id="progress" aria-label="Daily targets"></section></div><section id="timeline" aria-label="Timeline"></section><div id="insights" hidden></div><section id="sessions" aria-label="Sessions"></section></div>
-<div id="hudHost"></div><div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div></section>
+<div class="work"><div class="top"><div id="composer"></div><section id="progress" aria-label="Daily targets"></section></div><section id="timeline" aria-label="Timeline"></section><div id="insights" hidden></div><span class="sr" id="session-mark-keys">Use Left and Right to choose a session in time order. Press Return to focus its row.</span><section id="sessions" aria-label="Sessions"></section></div>
+<div id="chart-tip" class="cross-tip" role="tooltip" hidden></div><div id="hudHost"></div><div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div></section>
 </div></main>
 <script>
 (()=>{
@@ -414,19 +421,13 @@ main{max-width:1196px}
     }).join('');
   }
   function bars(d){
-    return `<div class="head"><h2>Daily targets</h2>${win.dataset.viz==='v3'?week(d):''}</div><div class="goals-grid">${categories.map(k=>{
+    return `<div class="head"><h2>Daily targets</h2>${win.dataset.viz==='v3'?week():''}</div><div class="goals-grid">${categories.map(k=>{
       const a=d.stats[k];
       return `<div class="${k}"><div class="goal-heading"><strong class="label">${category(k)}</strong>${sum(k,d)}${chip(k,d)}</div><div class="pace-bar"><div class="bar-clip" data-pieces="${k}">${pieces(k,a)}</div><i class="deficit" data-deficit="${k}" ${a.total>=a.expected?'hidden':''} style="left:${pct(a.total/a.scale)};width:${pct(Math.max(0,a.expected-a.total)/a.scale)}"></i><i class="target-notch" data-target="${k}" style="left:${pct(targets[k]/a.scale)}" title="Daily target · ${duration(targets[k])}"></i><i class="tick" data-tick="${k}" style="left:${pct(a.expected/a.scale)}" title="Pace for ${time(d.at)} · ${duration(a.expected)}"></i></div></div>`;
     }).join('')}</div>${coverage(d)}`;
   }
   const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const targetsMet=values=>values.filter((seconds,i)=>seconds>=targets[categories[i]]).length;
-  function weekState(d){
-    const prior=Array.from({length:4},(_,i)=>dayStats(shifted(currentMonday,i)));
-    const past=prior.map(v=>categories.map(k=>v.stats[k].total));
-    const today=categories.map(k=>d.stats[k].total),met=targetsMet(today),finished=d.at>=day.end;
-    return {past,today,met,count:(prior.filter(v=>v.metCount===2).length+Number(finished&&met===2))+' of '+(4+Number(finished))};
-  }
   function weekTitle(i,values){
     const totals=values.map((s,j)=>names[categories[j]]+' '+duration(s)).join(', ');
     const d=dayStats(shifted(currentMonday,i));
@@ -436,22 +437,22 @@ main{max-width:1196px}
   function weekDigest(w){
     return categories.map(k=>names[k]+' '+duration(w.totals[k])+' of '+duration(5*targets[k])).join(' · ')+' · '+w.coverage+'% covered';
   }
-  function week(d){
-    const weekTotals=weekStats(currentMonday),state=weekState(d), days=[...state.past,state.today,[0,0],[0,0]];
+  function week(){
+    const weekTotals=weekStats(currentMonday),days=weekTotals.dates.map(d=>categories.map(k=>d.stats[k].total));
     const marks=days.map((values,i)=>`<span role="img" aria-label="${weekTitle(i,values)}" title="${weekTitle(i,values)}" class="week-mark${i===4?' today':''}${i>4?' future':''}" data-met="${targetsMet(values)}"></span>`).join('');
     const columns=days.map((values,i)=>{
       const label=weekdays[i],title=weekTitle(i,values);
       return `<button class="week-day${i===4?' today':''}" data-open-day="${shifted(currentMonday,i)}" ${i>4?'disabled':''} title="${title}" aria-label="${title}"><span class="mini-bars">${categories.map((k,j)=>`<i class="${k}"><b ${i===4?`data-week="${k}"`:''} style="height:${pct(clamp(values[j]/targets[k]))}"></b></i>`).join('')}</span><span class="caption"><span class="weekday-wide">${label}</span><span class="weekday-narrow">${label[0]}</span> ${i+23}</span><span class="day-check" ${i===4?'data-today-check':''}>${targetsMet(values)===2?'✔':''}</span></button>`;
     }).join('');
-    return `<details class="week-detail"><summary class="week-toggle"><span>This week</span><span class="week-marks">${marks}</span><span class="sr">Both targets met on </span><span data-week-count>${state.count}</span><span class="sr"> completed days. Show weekly totals</span></summary><div class="week" role="region" aria-label="Weekly target details"><div><h2>This week</h2><p>Both targets met on <span data-week-count>${state.count}</span> days this week.</p><p class="caption secondary" data-week-totals>${weekDigest(weekTotals)}</p><button class="week-link" data-page="progress">Open Progress →</button></div><div class="week-days">${columns}</div></div></details>`;
+    return `<details class="week-detail"><summary class="week-toggle"><span>This week</span><span class="week-marks">${marks}</span><span class="sr">Both targets met on </span><span data-week-count>${weekTotals.metCountText}</span><span class="sr"> completed days. Show weekly totals</span></summary><div class="week" role="region" aria-label="Weekly target details"><div><h2>This week</h2><p>Both targets met on <span data-week-count>${weekTotals.metCountText}</span> days this week.</p><p class="caption secondary" data-week-totals>${weekDigest(weekTotals)}</p><button class="week-link" data-page="progress">Open Progress →</button></div><div class="week-days">${columns}</div></div></details>`;
   }
   function updateWeek(d){
     const details=win.querySelector('.week-detail');
     if(!details)return;
-    const state=weekState(d),title=weekTitle(4,state.today);
-    details.querySelectorAll('[data-week-count]').forEach(el=>{if(el.textContent!==state.count)el.textContent=state.count});
-    if(details.open)updateText('[data-week-totals]',weekDigest(weekStats(currentMonday)));
-    details.querySelector('.week-mark.today').dataset.met=state.met;
+    const w=weekStats(currentMonday),today=categories.map(k=>d.stats[k].total),title=weekTitle(weekday(reviewDate),today);
+    details.querySelectorAll('[data-week-count]').forEach(el=>{if(el.textContent!==w.metCountText)el.textContent=w.metCountText});
+    if(details.open)updateText('[data-week-totals]',weekDigest(w));
+    details.querySelector('.week-mark.today').dataset.met=targetsMet(today);
     details.querySelectorAll('.today').forEach(el=>{el.title=title;el.setAttribute('aria-label',title)});
   }
   document.addEventListener('pointerdown',event=>{
@@ -601,7 +602,8 @@ main{max-width:1196px}
     updateNaming();
     for(const [selector,preferred] of [['.entries>[id^=row-]',preferredRow],['.interval',preferredInterval]]){
       const items=[...win.querySelectorAll(selector)];
-      const first=items.find(el=>el.dataset.id===preferred||el.id==='row-'+preferred)||items.find(el=>el.matches('.hatched'))||items[0];
+      const first=items.find(el=>el.dataset.id===preferred||el.id==='row-'+preferred)
+        ||(route.scope==='today'&&items.find(el=>el.matches('.hatched')))||items[0];
       for(const el of items){
         el.dataset.id||=el.id.slice(4);el.setAttribute('aria-haspopup','menu');el.tabIndex=el===first?0:-1;
       }
@@ -999,7 +1001,13 @@ main{max-width:1196px}
     if(e.target.dataset.time&&edit?.type==='times')syncTimes();
   });
   win.addEventListener('focusin',e=>{
-    const t=e.target;if(!t.matches('.session,.gap-row,.interval'))return;
+    const t=e.target;
+    if(t.hasAttribute('data-jump')){
+      for(const el of win.querySelectorAll('[data-jump]'))el.tabIndex=el===t?0:-1;
+      preferredInterval=t.dataset.jump;
+      return;
+    }
+    if(!t.matches('.session,.gap-row,.interval'))return;
     const strip=t.matches('.interval'),list=win.querySelectorAll(strip?'.interval':'.entries>[id^=row-]');
     for(const el of list)el.tabIndex=el===t?0:-1;
     if(strip)preferredInterval=t.dataset.id;else preferredRow=t.dataset.id;
@@ -1086,11 +1094,16 @@ main{max-width:1196px}
     }
     const work=dates.filter(d=>d.goal&&d.length), length=work.reduce((n,d)=>n+d.length,0);
     const untracked=work.reduce((n,d)=>n+d.untracked,0);
-    return {start,dates,totals,reached,historical,met:historical?historical[2]:work.filter(d=>d.metCount===2).length,
+    const workdays=dates.filter(d=>d.goal);
+    const complete=workdays.filter(d=>d.iso<reviewDate||d.iso===reviewDate&&d.at>=day.end);
+    const inProgress=workdays.find(d=>d.iso===reviewDate&&d.at<day.end);
+    const targetDays=complete.length+(inProgress?position(inProgress.at):0);
+    const met=historical?historical[2]:complete.filter(d=>d.metCount===2).length;
+    return {start,dates,totals,reached,historical,met,inProgress,targetDays,metCountText:met+' of '+complete.length,
       length,untracked,coverage:length?Math.round(100*(length-untracked)/length):0,recorded:work.length};
   }
   const delta=value=>(value>0?'+':value<0?'−':'±')+duration(Math.abs(Math.round(value/60)*60));
-  const metMark=d=>d.goal?`<i class="dm" data-met="${d.metCount}" title="${d.metCount} of 2 targets met"></i>`:'<span class="secondary">Rest</span>';
+  const metMark=d=>d.goal?`<i class="dm" data-met="${d.metCount}" aria-label="${d.metCount} of 2 targets met"></i>`:'<span class="secondary">Rest</span>';
   const legend=(pace=false,gaps=false)=>`<div class="legend">${categories.map(category).join('')}${pace?'<span><i class="dash"></i>Pace</span>':''}${gaps?'<span><i class="hatch sw-hatch"></i>Untracked</span>':''}</div>`;
   const dayFinding=d=>d.label+' · '+categories.map(k=>names[k]+' '+duration(d.stats[k].total)+(d.goal&&d.stats[k].met?' · met '+time(d.stats[k].metAt):'')).join(' · ');
   const sessionData=d=>d.segments.filter(r=>!r.gap||d.gaps.includes(r)).map(r=>{
@@ -1125,9 +1138,10 @@ main{max-width:1196px}
     }).join('');
     const marks=w&&!w.historical?`<div class="marks">${w.dates.map(v=>`<div class="mk ${v.iso===reviewDate?'today':''}" title="${esc(dayFinding(v))}"><i ${v.goal?'data-met="'+v.metCount+'"':'class="restday"'}></i>${v.label[0]}</div>`).join('')}</div>`:'';
     const extra=d?`<div class="stat"><div class="label">Sessions</div><div class="big">${d.records.length}<small>sessions</small></div><p class="note">Longest ${duration(Math.max(0,...d.records.map(r=>r.e-r.s)))} · ${d.records.filter((r,i,a)=>i&&r.cat!==a[i-1].cat).length} switches</p></div>`:
-      `<div class="stat"><div class="label">Both targets met</div><div class="big">${w.met} of 5<small>workdays</small></div>${marks}</div>`;
+      `<div class="stat"><div class="label">Both targets met</div><div class="big">${w.metCountText}<small>${w.inProgress?'· '+weekdays[weekday(w.inProgress.iso)]+' in progress':'workdays'}</small></div>${marks}</div>`;
     const coverage=d||w, detail=w?.historical?'Daily spans unavailable':!coverage.length?'No tracked span':duration(coverage.untracked)+' untracked'+(d?' · '+time(d.first)+'–'+time(d.last):' across '+w.recorded+' days');
-    return `<div class="summary">${cats}${extra}<div class="stat"><div class="label">Coverage</div><div class="big">${coverage.length?coverage.coverage+'%':'—'}<small>accounted for</small></div><p class="note">${detail}</p></div></div>`;
+    const coverageValue=w?.historical?'Not recorded':(coverage.length?coverage.coverage+'%':'—')+'<small>accounted for</small>';
+    return `<div class="summary">${cats}${extra}<div class="stat"><div class="label">Coverage</div><div class="big">${coverageValue}</div><p class="note">${detail}</p></div></div>`;
   }
   function hours(dates){
     const records=dates.flatMap(d=>d.records);
@@ -1141,61 +1155,67 @@ main{max-width:1196px}
   const dayName=d=>`<span style="view-transition-name:day-${d.iso}">${d.label}</span>`;
   function calendar(w){
     const [low,high]=hours(w.dates),y=t=>(t-low)/3600*28,height=y(high);
-    const finding=w.met+' of 5 workdays met both targets';
-    const heads=w.dates.map(d=>`<button class="colhead ${d.iso===reviewDate?'today':''}" ${dayAttr(d)} tabindex="${d.iso===selectedDay?0:-1}" ${d.iso>reviewDate?'disabled':''}><span class="d">${dayName(d)}${metMark(d)}</span><span class="t">${categories.map(k=>`<span>${glyph(k)}${duration(d.stats[k].total)}</span>`).join('')}</span></button>`).join('');
+    const finding=w.metCountText+' workdays met both targets';
+    const heads=w.dates.map(d=>`<button class="colhead ${d.iso===reviewDate?'today':''}" ${dayAttr(d)} tabindex="${d.iso===selectedDay?0:-1}" ${d.iso>reviewDate?'disabled':''}><span class="d">${dayName(d)}${metMark(d)}</span><span class="t">${d.records.length?categories.map(k=>`<span>${glyph(k)}${duration(d.stats[k].total)}</span>`).join(''):'—'}</span></button>`).join('');
     const cols=w.dates.map(d=>{
       const blocks=d.records.map(r=>{
         const h=Math.max(1,y(r.e)-y(r.s)-2);
-        return `<button class="blk ${r.cat}" ${dayAttr(d)} data-block="${r.id}" tabindex="-1" title="${esc(tooltip(r))}" aria-label="${esc(tooltip(r))}" style="top:${y(r.s)+1}px;height:${h}px">${h>=28?'<b>'+esc(r.name)+'</b>':''}${h>=44?'<span>'+duration(r.e-r.s)+'</span>':''}</button>`;
+        return `<button class="blk ${r.cat}" ${dayAttr(d)} data-block="${r.id}" tabindex="-1" data-tip="${esc(tooltip(r))}" aria-label="${esc(tooltip(r))}" style="top:${y(r.s)+1}px;height:${h}px">${h>=28?'<b>'+esc(r.name)+'</b>':''}${h>=44?'<span>'+duration(r.e-r.s)+'</span>':''}</button>`;
       }).join('');
       const gaps=d.gaps.filter(r=>r.e-r.s>=300).map(r=>`<i class="blk hatch" style="top:${y(r.s)+1}px;height:${y(r.e)-y(r.s)-2}px"></i>`).join('');
-      const met=categories.filter(k=>d.goal&&d.stats[k].met).map(k=>`<i class="met ${k}" title="${names[k]} target reached ${time(d.stats[k].metAt)}" style="top:${y(d.stats[k].metAt)-1}px"></i>`).join('');
+      const met=categories.filter(k=>d.goal&&d.stats[k].met).map(k=>`<i class="met ${k}" data-tip="${names[k]} target reached ${time(d.stats[k].metAt)}" style="top:${y(d.stats[k].metAt)-1}px"></i>`).join('');
       return `<div class="col" ${dayAttr(d)} style="height:${height}px"><div class="band" style="top:${y(day.start)}px;height:${y(day.end)-y(day.start)}px"></div>${ticks(low,high,3600).map(t=>`<i class="hl" style="top:${y(t)}px"></i>`).join('')}${gaps}${blocks}${met}${d.iso===reviewDate?`<i class="nowl" style="top:${y(d.at)}px"></i>`:''}${!d.goal&&!d.records.length?'<span class="rest">No target</span>':''}</div>`;
     }).join('');
     const axis=ticks(low,high,7200).map(t=>`<span style="top:${y(t)}px">${time(t)}</span>`).join('');
     const graphic=`<div class="calendar-scroll"><div class="wgrid" role="group" aria-label="${finding}. Use arrow keys to choose a day or session."><div></div>${heads}<div class="axis" role="img" aria-label="${finding}">${axis}</div>${cols}</div></div>`;
     return chart('calendar','Where the week went',finding,graphic,sessionHead,w.dates.flatMap(sessionData),legend(false,true).replace('</div>','<span><i class="metline"></i>Target reached</span></div>'));
   }
+  function daySessionAttrs(d){
+    const active=d.records.find(r=>r.id===preferredInterval)||d.records[0];
+    return r=>`id="day-mark-${r.id}" data-jump="${r.id}" tabindex="${r.id===active.id?0:-1}" aria-label="${esc(tooltip(r))}"`;
+  }
   function lanes(d){
+    const mark=daySessionAttrs(d);
     const [lo,hi]=hours([d]),x=t=>(t-lo)/(hi-lo);
     const place=r=>`left:${pct(x(r.s))};width:calc(${pct(x(r.e)-x(r.s))} - 2px)`;
     const labels=categories.map((k,i)=>{
       const t=d.stats[k].metAt;
       return !d.goal||t===null?'':`<b class="${x(t)>.8?'end':''}" style="left:${pct(x(t))};bottom:${i*16}px">✓ ${names[k]} met ${time(t)}</b>`;
     }).join('');
-    const rows=categories.map(k=>`${category(k)}<div class="lane">${d.gaps.map(r=>`<i class="gapin hatch" style="${place(r)}"></i>`).join('')}${d.stats[k].parts.map(r=>`<button class="seg2 ${k}" data-jump="${r.id}" style="${place(r)}" title="${esc(tooltip(r))}" aria-label="${esc(tooltip(r))}">${r.e-r.s>=3300?esc(r.name):''}</button>`).join('')}${d.goal&&d.stats[k].met?`<i class="vmet" style="left:${pct(x(d.stats[k].metAt))}"></i>`:''}</div>`).join('');
+    const rows=categories.map(k=>`${category(k)}<div class="lane">${d.gaps.map(r=>`<i class="gapin hatch" style="${place(r)}"></i>`).join('')}${d.stats[k].parts.map(r=>`<button class="seg2 ${k}" ${mark(r)} style="${place(r)}"><span class="seg2-label">${esc(r.name)}</span></button>`).join('')}${d.goal&&d.stats[k].met?`<i class="vmet" style="left:${pct(x(d.stats[k].metAt))}"></i>`:''}</div>`).join('');
     const axis=ticks(lo,hi,7200).map(t=>`<span style="left:${pct(x(t))}">${time(t)}</span>`).join('');
-    const graphic=`<div class="lanes"><span></span><div class="metrow" role="img" aria-label="${esc(dayFinding(d))}">${labels}</div>${rows}<span></span><div class="xaxis">${axis}</div></div>`;
+    const graphic=`<div class="lanes" role="toolbar" aria-label="Day sessions" aria-describedby="session-mark-keys"><span></span><div class="metrow" role="img" aria-label="${esc(dayFinding(d))}">${labels}</div>${rows}<span></span><div class="xaxis">${axis}</div></div>`;
     return chart('lanes','Timeline',dayFinding(d),graphic,sessionHead,sessionData(d),legend(false,true));
   }
   const line=(x1,y1,x2,y2,stroke='var(--grid)',extra='')=>`<line ${extra} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}"/>`;
   const label=(x,y,value,anchor='middle',cls='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${esc(value)}</text>`;
-  const svg=(width,height,finding,content,attr='')=>`<svg class="plot-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(finding)}" ${attr}>${content}</svg>`;
+  const svg=(width,height,finding,content,attr='',role='img')=>`<svg class="plot-svg" viewBox="0 0 ${width} ${height}" role="${role}" aria-label="${esc(finding)}" ${attr}>${content}</svg>`;
   const partial=d=>d.iso===reviewDate&&d.at<day.end;
   const balance=(d,k)=>d.stats[k].total-targets[k]*(partial(d)?position(d.at):1);
-  function balancePlot(w){
+  function balancePlot(w,W){
     const values=w.dates.filter(d=>d.goal&&d.iso<=reviewDate).flatMap(d=>categories.map(k=>balance(d,k)/60));
     const hi=Math.ceil((Math.max(0,...values)+10)/30)*30,lo=Math.floor((Math.min(0,...values)-10)/30)*30;
-    const W=1000,H=210,left=52,band=(W-left-8)/7,y=v=>14+(hi-v)/(hi-lo)*(H-42);
+    const H=210,left=52,band=(W-left-8)/7,y=v=>14+(hi-v)/(hi-lo)*(H-42);
     const step=Math.max(30,Math.ceil((hi-lo)/180)*30);
     let g=ticks(Math.ceil(lo/step)*step,hi,step).map(v=>line(left,y(v),W-8,y(v),v?'var(--grid)':'var(--rule)',v?'':'stroke-width="1.5"')+label(left-8,y(v)+4,v?delta(v*60):'0','end')).join('');
     const rows=[];
     for(const [i,d] of w.dates.entries()){
       const cx=left+(i+.5)*band;
-      let bars=label(cx,H-6,d.label+(partial(d)?' · so far':''),'middle',d.iso===reviewDate?'lbl':'');
+      const dayLabel=W<640?d.label[0]:d.label;
+      let bars=label(cx,H-6,dayLabel+(partial(d)?' · so far':''),'middle',d.iso===reviewDate?'lbl':'');
       if(!d.goal)bars+=label(cx,y(0)-9,'No target');
       else for(const [j,k] of categories.entries()){
         const value=balance(d,k),v=value/60,h=Math.abs(y(v)-y(0)),x=cx+(j?2:-18),r=Math.min(4,h/2),sign=v>=0?1:-1;
         const tip=d.label+' · '+names[k]+' '+duration(d.stats[k].total)+' of '+duration(targets[k])+' · '+delta(value)+(partial(d)?' against pace so far':'');
         const p=`M${x} ${y(0)}V${y(v)+sign*r}Q${x} ${y(v)} ${x+r} ${y(v)}H${x+16-r}Q${x+16} ${y(v)} ${x+16} ${y(v)+sign*r}V${y(0)}Z`;
-        bars+=`<path d="${p}" fill="${partial(d)?'none':'var(--'+k+')'}" stroke="var(--${k})" stroke-width="${partial(d)?1.5:0.5}"><title>${tip}</title></path>`;
+        bars+=`<path role="button" tabindex="${i===0&&j===0?0:-1}" data-tip-series="balance" data-tip="${esc(tip)}" aria-label="${esc(tip)}" d="${p}" fill="${partial(d)?'none':'var(--'+k+')'}" stroke="var(--${k})" stroke-width="${partial(d)?1.5:0.5}" pointer-events="all"/>`;
         if(Math.abs(v)>=30)bars+=label(x+8,y(v)+(v>=0?-6:14),delta(value),'middle','lbl');
       }
       g+=`<g ${dayAttr(d)}><rect x="${cx-band/2}" width="${band}" height="${H}" fill="transparent"/>${bars}</g>`;
       rows.push([d.label,...categories.map(k=>d.goal?delta(balance(d,k)):'No target'),partial(d)?'Pace so far':d.goal?'Daily target':'Rest']);
     }
     const finding='Week so far: Shipping '+delta(w.totals.ship-5*targets.ship)+' · Learning '+delta(w.totals.learn-5*targets.learn)+'. Weekends carry no target.';
-    return chart('balance','Daily balance against target',finding,svg(W,H,finding,g)+'<p class="note">'+finding+'</p>',['Day','Shipping balance','Learning balance','Comparison'],rows,legend());
+    return chart('balance','Daily balance against target',finding,svg(W,H,finding,g,'','group')+'<p class="note">'+finding+'</p>',['Day','Shipping balance','Learning balance','Comparison'],rows,legend());
   }
   function cumulative(d,k,t){
     return d.stats[k].parts.reduce((n,r)=>n+Math.max(0,Math.min(r.e,t)-r.s),0);
@@ -1208,8 +1228,8 @@ main{max-width:1196px}
     points.push([d.iso===reviewDate?d.at:hi,total]);
     return `<polyline data-curve="${k}" fill="none" stroke="var(--${k})" stroke-width="2.5" stroke-linejoin="round" points="${points.map(([t,v])=>x(t)+','+y(v/unit)).join(' ')}"/>`;
   }
-  function burn(d,mini=false){
-    const [lo,hi]=hours([d]),W=mini?128:Math.max(440,Math.round(win.clientWidth)-(win.clientWidth<620?32:48)),H=mini?78:310;
+  function burn(d,W,mini=false){
+    const [lo,hi]=hours([d]),H=mini?78:310;
     const left=mini?0:65,right=mini?0:95,top=mini?0:22,bottom=mini?1:84;
     const max=d.goal?125:Math.max(1,Math.ceil(Math.max(...categories.map(k=>d.stats[k].total))/3600));
     const x=t=>left+(t-lo)/(hi-lo)*(W-left-right),y=v=>top+(max-Math.min(v,max))/max*(H-top-bottom);
@@ -1228,11 +1248,6 @@ main{max-width:1196px}
       }
       const stride=W<640?4*3600:2*3600;
       for(const t of [...new Set([...ticks(lo,hi,stride),hi])])g+=label(x(t),y(0)+18,time(t),t===lo?'start':t===hi?'end':'middle');
-      for(const [i,k] of categories.entries()){
-        const strip=y(0)+34+i*22;
-        g+=label(left-8,strip+11,names[k],'end')+`<rect x="${left}" y="${strip}" width="${W-left-right}" height="14" rx="3" fill="var(--off)"/>`;
-        for(const r of d.stats[k].parts)g+=`<rect data-jump="${r.id}" tabindex="0" role="button" aria-label="${esc(tooltip(r))}" x="${x(r.s)}" y="${strip}" width="${Math.max(1,x(r.e)-x(r.s)-2)}" height="14" rx="3" fill="var(--${k})"><title>${esc(tooltip(r))}</title></rect>`;
-      }
     }else g+=line(left,y(d.goal?100:0),W-right,y(d.goal?100:0),'var(--rule)');
     if(d.goal)g+=line(x(day.start),y(0),x(day.end),y(100),'var(--ink2)','stroke-dasharray="4 4"');
     const labels=[];
@@ -1259,9 +1274,22 @@ main{max-width:1196px}
       if(d.iso===reviewDate)g+=line(x(d.at),top,x(d.at),y(0),'var(--ink)')+label(x(d.at),top-6,'now');
       g+=line(left,top,left,y(0),'var(--ink2)','id="crosshair" visibility="hidden" pointer-events="none"');
     }
-    return svg(W,H,dayFinding(d),g,mini?'':`data-burn="${d.iso}" data-low="${lo}" data-high="${hi}" data-left="${left}" data-right="${W-right}"`);
+    if(!mini){
+      g=`<g role="img" aria-label="${esc(dayFinding(d))}">${g}</g><g role="toolbar" aria-label="Day sessions" aria-describedby="session-mark-keys">`;
+      for(const [i,k] of categories.entries()){
+        const strip=y(0)+34+i*22;
+        g+=label(left-8,strip+11,names[k],'end')+`<rect x="${left}" y="${strip}" width="${W-left-right}" height="14" rx="3" fill="var(--off)"/>`;
+      }
+      const mark=daySessionAttrs(d);
+      for(const r of d.records){
+        const strip=y(0)+34+categories.indexOf(r.cat)*22;
+        g+=`<rect ${mark(r)} role="button" x="${x(r.s)}" y="${strip}" width="${Math.max(1,x(r.e)-x(r.s)-2)}" height="14" rx="3" fill="var(--${r.cat})"/>`;
+      }
+      g+='</g>';
+    }
+    return svg(W,H,dayFinding(d),g,mini?'':`data-burn="${d.iso}" data-low="${lo}" data-high="${hi}" data-left="${left}" data-right="${W-right}"`,mini?'img':'group');
   }
-  function dayCurve(d){
+  function dayCurve(d,W){
     const points=[...new Set(d.records.flatMap(r=>[r.s,r.e]))].sort((a,b)=>a-b);
     const rows=points.map(t=>{
       const values=categories.map(k=>{
@@ -1271,28 +1299,57 @@ main{max-width:1196px}
       const next=d.records.find(r=>r.s<=t&&r.e>t);
       return [time(t),...values,d.goal?Math.round(position(t)*100)+'%':'No target',next?names[next.cat]+' · '+next.name:t<d.last?'Untracked':'End'];
     });
-    return chart('burn','How the day built up',dayFinding(d),burn(d)+'<output class="cross-tip" hidden></output>',['Time','Shipping','Learning','Pace','Session from this time'],rows,legend(!!d.goal,true));
+    return chart('burn','How the day built up',dayFinding(d),burn(d,W),['Time','Shipping','Learning','Pace','Session from this time'],rows,legend(!!d.goal,true));
+  }
+  function cardContent(d,width,cardWidth){
+    const compact=cardWidth<140;
+    const values=categories.map(k=>{
+      const total=d.stats[k].total,minutes=Math.floor(total/60);
+      const value=compact?Math.floor(minutes/60)+':'+pad(minutes%60):duration(total);
+      return `<span>${glyph(k)}${value}</span>`;
+    });
+    const footer=!d.goal&&!d.records.length?'No target':values.join(compact?' · ':'');
+    return burn(d,width,true)+`<span class="f${compact?' compact':''}">${footer}</span>`;
   }
   function cards(w){
-    const graphic=`<div class="mult">${w.dates.map(d=>`<button class="card ${d.iso===reviewDate?'today':''}" ${dayAttr(d)} ${d.iso>reviewDate?'disabled':''}><span class="d">${dayName(d)}${metMark(d)}</span>${burn(d,true)}<span class="f">${!d.goal&&!d.records.length?'No target':categories.map(k=>`<span>${glyph(k)}${duration(d.stats[k].total)}</span>`).join('')}</span></button>`).join('')}</div>`;
+    const graphic=`<div class="mult">${w.dates.map(d=>`<button class="card ${d.iso===reviewDate?'today':''}" data-tip="${esc(dayFinding(d))}" ${dayAttr(d)} ${d.iso>reviewDate?'disabled':''}><span class="d">${dayName(d)}${metMark(d)}</span>${chartFrame(d.iso,(width,host)=>cardContent(d,width,host.parentElement.getBoundingClientRect().width),'span')}</button>`).join('')}</div>`;
     const rows=w.dates.flatMap(d=>d.records.length?[...new Set(d.records.flatMap(r=>[r.s,r.e]))].sort((a,b)=>a-b).map(t=>[d.label,time(t),...categories.map(k=>duration(cumulative(d,k,t))),d.goal?Math.round(position(t)*100)+'%':'No target']):[[d.label,'—','0m','0m',d.goal?'—':'No target']]);
-    return chart('cards','How each day ran',w.met+' days met both targets',graphic,['Day','Time','Shipping','Learning','Pace'],rows,legend(true));
+    return chart('cards','How each day ran',w.metCountText+' completed workdays met both targets',graphic,['Day','Time','Shipping','Learning','Pace'],rows,legend(true));
   }
-  function trend(w){
+  function trend(w,W){
     const weeks=ticks(-5,0,1).map(n=>shifted(w.start,n*7)).map(iso=>iso===w.start?w:archive.has(iso)?weekStats(iso):null);
-    const shares=weeks.filter(Boolean).flatMap(v=>categories.map(k=>100*v.totals[k]/(5*targets[k])));
+    const recorded=weeks.filter(Boolean);
+    const share=(v,k,days=v.targetDays)=>days?100*v.totals[k]/(days*targets[k]):0;
+    const shares=recorded.flatMap(v=>categories.map(k=>share(v,k)));
     const lo=Math.min(85,Math.floor(Math.min(...shares)/5)*5),hi=Math.max(105,Math.ceil(Math.max(...shares)/5)*5);
-    const W=500,H=174,x=i=>58+i*81,y=v=>12+(hi-v)/(hi-lo)*121;
+    const H=w.inProgress?190:174,x=i=>40+(i+.5)*(W-40)/6,y=v=>12+(hi-v)/(hi-lo)*121;
+    function pointText(v,k){
+      const actual=duration(v.totals[k]),percentage=Math.round(share(v,k))+'%';
+      return v.inProgress?actual+' · '+percentage+' of target to date · '+Math.round(share(v,k,5))+'% of week':actual+' · '+percentage+' of week';
+    }
     let g='';
     for(const v of ticks(lo,hi,hi-lo>35?10:5))g+=line(40,y(v),W,y(v),v===100?'var(--rule)':'var(--grid)')+label(34,y(v)+4,v+'%','end');
+    // Draw the connectors first so the hollow endpoint occludes its dashed line.
+    let dots='';
     for(const [j,k] of categories.entries()){
-      const points=weeks.flatMap((v,i)=>v?[[x(i)+(j?4:-4),y(100*v.totals[k]/(5*targets[k])),v]]:[]);
-      g+=`<polyline points="${points.map(([x,y])=>x+','+y).join(' ')}" fill="none" stroke="var(--${k})" stroke-width="2"/>`+
-        points.map(([x,y,v])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="var(--${k})" stroke="var(--bg)" stroke-width="2"><title>${shortDate(v.start)} · ${names[k]} ${duration(v.totals[k])}</title></circle>`).join('');
+      let previous;
+      weeks.forEach((v,i)=>{
+        if(!v){previous=null;return}
+        const cx=x(i)+(j?4:-4),cy=y(share(v,k));
+        if(previous)g+=line(previous.cx,previous.cy,cx,cy,'var(--'+k+')','stroke-width="2"'+(v.inProgress?' stroke-dasharray="4 3"':''));
+        const tip=shortDate(v.start)+' · '+names[k]+' '+pointText(v,k);
+        const fill=v.inProgress?'var(--bg)':'var(--'+k+')',stroke=v.inProgress?'var(--'+k+')':'var(--bg)';
+        dots+=`<circle cx="${cx}" cy="${cy}" r="4.5" fill="${fill}" stroke="${stroke}" stroke-width="2" data-tip-series="trend" data-tip="${esc(tip)}" tabindex="${dots?-1:0}" aria-label="${esc(tip)}"/>`;
+        previous={cx,cy};
+      });
     }
-    weeks.forEach((v,i)=>{g+=label(x(i),H-20,shortDate(shifted(w.start,(i-5)*7)),'middle',i===5?'lbl':'')+label(x(i),H-5,v?v.met+' of 5':'—')});
-    const finding='Week of '+shortDate(w.start)+' · '+categories.map(k=>names[k]+' '+Math.round(100*w.totals[k]/(5*targets[k]))+'%').join(' · ');
-    return chart('trend','Last six weeks',finding,svg(W,H,finding,g),['Week','Shipping','Learning','Both met'],weeks.filter(Boolean).map(v=>[shortDate(v.start),duration(v.totals.ship),duration(v.totals.learn),v.met+' of 5']));
+    g+=dots;
+    weeks.forEach((v,i)=>{
+      g+=label(x(i),154,shortDate(shifted(w.start,(i-5)*7)),'middle',i===5?'lbl':'')+label(x(i),169,v?v.metCountText:'—');
+      if(v?.inProgress)g+=label(x(i),185,'so far','middle','lbl');
+    });
+    const finding='Week of '+shortDate(w.start)+' · '+categories.map(k=>names[k]+' '+pointText(w,k)).join(' · ');
+    return chart('trend','Last six weeks',finding,svg(W,H,finding,g,'','group'),['Week','Shipping','Learning','Both met'],recorded.map(v=>[shortDate(v.start)+(v.inProgress?' · so far':''),pointText(v,'ship'),pointText(v,'learn'),v.metCountText]));
   }
   function activities(w){
     const grouped=new Map();
@@ -1306,6 +1363,7 @@ main{max-width:1196px}
     return chart('activities','Where the hours went',finding,graphic,['Activity','Category','Duration','Sessions'],top.map(a=>[a.name,names[a.cat],duration(a.total),a.count]));
   }
   function renderToolbar(){
+    clearChartTip();
     const {scope,iso}=route,isWeek=scope==='week',today=scope==='today';
     const end=shifted(iso,6),displayEnd=end.slice(0,7)===iso.slice(0,7)?Number(end.slice(-2)):shortDate(end);
     const title=today?'Today':isWeek?'Week of '+shortDate(iso)+' – '+displayEnd:dateLabel(iso,{weekday:'long',month:'long',day:'numeric'});
@@ -1325,14 +1383,51 @@ main{max-width:1196px}
     win.setAttribute('aria-label',today?'Today':'Progress · '+title);
     document.title='Daybook · '+title;
   }
+  // Each frame is laid out before its SVG is drawn. A day card, a split column
+  // and a full-width archive chart therefore use the same pixel-sized type.
+  const frameRenderers=new Map();
+  function chartFrame(key,draw,tag='div'){
+    frameRenderers.set(key,draw);
+    return `<${tag} class="chart-frame" data-chart-frame="${key}"></${tag}>`;
+  }
+  function fitChartFrames(){
+    const frames=Array.from(document.querySelectorAll('#insights [data-chart-frame]'),host=>({
+      host,width:host.getBoundingClientRect().width
+    }));
+    for(const {host,width} of frames){
+      if(!width||width===host.drawnWidth)continue;
+      const interactive='button,[tabindex]';
+      const index=host.contains(document.activeElement)?Array.from(host.querySelectorAll(interactive)).indexOf(document.activeElement):-1;
+      host.innerHTML=frameRenderers.get(host.dataset.chartFrame)(width,host);
+      host.drawnWidth=width;
+      if(index!==-1)host.querySelectorAll(interactive)[index]?.focus({preventScroll:true});
+    }
+  }
+  let insightWidth=0,resizeTimer;
+  const insightObserver=new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if(width===insightWidth)return;
+    insightWidth=width;
+    clearTimeout(resizeTimer);
+    if(width)resizeTimer=setTimeout(()=>{
+      clearChartTip();
+      fitChartFrames();
+      refreshChartTip();
+    },100);
+  });
+  insightObserver.observe($('#insights'));
   function renderInsights(){
+    frameRenderers.clear();
+    clearChartTip();
     const w=route.scope==='week'?weekStats(route.iso):null,d=w?null:dayStats(route.iso),a=$('#layout').value==='calendar';
     let body='';
     if(w){
-      body=w.historical?'<p class="secondary">Only weekly totals were recorded for this week.</p>'+trend(w):
-        a?calendar(w):balancePlot(w)+cards(w)+'<div class="two">'+trend(w)+activities(w)+'</div>';
-    }else body=d.records.length?(a?lanes(d):dayCurve(d)):'<p class="secondary">No sessions</p>';
+      const trendFrame=()=>chartFrame('trend',width=>trend(w,width));
+      body=w.historical?'<p class="secondary">Only weekly totals were recorded for this week.</p>'+trendFrame():
+        a?calendar(w):chartFrame('balance',width=>balancePlot(w,width))+cards(w)+'<div class="two">'+trendFrame()+activities(w)+'</div>';
+    }else body=d.records.length?(a?lanes(d):chartFrame('burn',width=>dayCurve(d,width))):'<p class="secondary">No sessions</p>';
     $('#insights').innerHTML=summary(w,d)+body;
+    fitChartFrames();
     $('#sessions').hidden=!!w;
     $('#sessions').innerHTML=d?sessions(d):'';
     decorate(d||derive(m));
@@ -1401,6 +1496,11 @@ main{max-width:1196px}
       else navigate(route.scope,route.scope==='week'?currentMonday:reviewDate);
     }else if(key==='Escape'&&route.scope==='day'){
       e.preventDefault();navigate('week',monday(route.iso),{day:route.iso});
+    }else if(el.matches('[data-jump]')&&['ArrowLeft','ArrowRight'].includes(key)&&!cmd&&!e.altKey){
+      e.preventDefault();
+      const sessions=derive(m).records,index=sessions.findIndex(r=>r.id===el.dataset.jump);
+      const next=sessions[(index+sessions.length+(key==='ArrowRight'?1:-1))%sessions.length];
+      document.getElementById('day-mark-'+next.id)?.focus();
     }else if(el.matches('[data-jump]')&&['Enter',' '].includes(key)){
       e.preventDefault();jumpToRow(el.dataset.jump);
     }else if(el.closest('.wgrid')&&key.startsWith('Arrow')){
@@ -1411,20 +1511,73 @@ main{max-width:1196px}
       if(next){for(const b of win.querySelectorAll('.wgrid button'))b.tabIndex=-1;next.tabIndex=0;next.focus();selectedDay=next.dataset.openDay}
     }
   },true);
-  win.addEventListener('pointermove',e=>{
-    const plot=e.target.closest('[data-burn]'),tip=win.querySelector('.cross-tip'),hair=$('#crosshair');
-    if(!tip||!hair)return;
-    if(!plot){tip.hidden=true;hair.setAttribute('visibility','hidden');return}
-    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse());
+  const chartTip=$('#chart-tip'), tipMarks='[data-tip],#insights [data-jump]';
+  let describedMark=null,tipPointer=null;
+  function clearChartTip(){
+    chartTip.hidden=true;
+    describedMark?.removeAttribute('aria-describedby');describedMark=null;
+    $('#crosshair')?.setAttribute('visibility','hidden');
+  }
+  function placeChartTip(text,box,mark=null){
+    if(describedMark!==mark){
+      describedMark?.removeAttribute('aria-describedby');
+      if(mark)mark.setAttribute('aria-describedby',chartTip.id);
+      describedMark=mark;
+    }
+    if(chartTip.textContent!==text)chartTip.textContent=text;
+    chartTip.hidden=false;
+    const parent=win.getBoundingClientRect(),width=chartTip.offsetWidth,height=chartTip.offsetHeight;
+    const left=clamp((box.left+box.right-width)/2,8,innerWidth-width-8);
+    const top=box.top-height-7>=6?box.top-height-7:box.bottom+7;
+    chartTip.style.left=left-parent.left-win.clientLeft+'px';
+    chartTip.style.top=top-parent.top-win.clientTop+'px';
+  }
+  function showMarkTip(mark){
+    if(!mark||!mark.isConnected){clearChartTip();return}
+    $('#crosshair')?.setAttribute('visibility','hidden');
+    placeChartTip(mark.dataset.tip||mark.getAttribute('aria-label'),mark.getBoundingClientRect(),mark);
+  }
+  function focusedMark(){return document.activeElement.closest(tipMarks)}
+  win.addEventListener('focusin',e=>{tipPointer=null;showMarkTip(e.target.closest(tipMarks))});
+  win.addEventListener('focusout',()=>clearChartTip());
+  function pointerTip(target,clientX,clientY){
+    const mark=target?.closest(tipMarks);
+    if(mark){showMarkTip(mark);return}
+    const plot=target?.closest('[data-burn]');
+    if(!plot){showMarkTip(focusedMark());return}
+    const p=new DOMPoint(clientX,clientY).matrixTransform(plot.getScreenCTM().inverse());
     const {left,right,low,high}=plot.dataset, unit=(p.x-left)/(right-left);
-    if(unit<0||unit>1||p.y<22||p.y>226){tip.hidden=true;hair.setAttribute('visibility','hidden');return}
+    if(unit<0||unit>1||p.y<22||p.y>226){showMarkTip(focusedMark());return}
     const t=Math.round((Number(low)+unit*(high-low))/60)*60,d=dayStats(route.iso);
-    const x=Number(left)+(t-low)/(high-low)*(right-left);
+    const x=Number(left)+(t-low)/(high-low)*(right-left),hair=$('#crosshair');
     hair.setAttribute('x1',x);hair.setAttribute('x2',x);hair.setAttribute('visibility','visible');
-    tip.textContent=time(t)+' · '+categories.map(k=>{const v=cumulative(d,k,t);return names[k]+' '+(d.goal?Math.round(100*v/d.goal[k])+'% ('+duration(v)+')':duration(v))}).join(' · ')+(d.goal?' · pace '+Math.round(position(t)*100)+'%':'');
-    tip.hidden=false;
+    const tip=time(t)+' · '+categories.map(k=>{const v=cumulative(d,k,t);return names[k]+' '+(d.goal?Math.round(100*v/d.goal[k])+'% ('+duration(v)+')':duration(v))}).join(' · ')+(d.goal?' · pace '+Math.round(position(t)*100)+'%':'');
+    placeChartTip(tip,{left:clientX,right:clientX,top:clientY,bottom:clientY});
+  }
+  function refreshChartTip(){
+    if(tipPointer){
+      const [x,y]=tipPointer;
+      pointerTip(document.elementFromPoint(x,y),x,y);
+    }else showMarkTip(focusedMark());
+  }
+  win.addEventListener('pointermove',e=>{
+    tipPointer=[e.clientX,e.clientY];
+    pointerTip(e.target,e.clientX,e.clientY);
   });
-  win.addEventListener('pointerleave',()=>{const tip=win.querySelector('.cross-tip');if(tip)tip.hidden=true;$('#crosshair')?.setAttribute('visibility','hidden')});
+  win.addEventListener('pointerleave',()=>{tipPointer=null;showMarkTip(focusedMark())});
+  window.addEventListener('scroll',refreshChartTip,{capture:true,passive:true});
+  win.addEventListener('keydown',e=>{
+    const mark=e.target.closest('[data-tip-series]');
+    if(!mark||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();
+      const points=[...win.querySelectorAll('[data-tip-series="'+mark.dataset.tipSeries+'"]')];
+      const next=points[(points.indexOf(mark)+(e.key==='ArrowRight'?1:-1)+points.length)%points.length];
+      mark.tabIndex=-1;next.tabIndex=0;next.focus();
+    }else if((e.key==='Enter'||e.key===' ')&&mark.closest('[data-open-day]')){
+      e.preventDefault();navigate('day',mark.closest('[data-open-day]').dataset.openDay);
+    }
+  });
   $('#layout').addEventListener('change',()=>{tables.clear();if(route.scope!=='today')render()});
   function theme(){
     const v=controls.appearance.value,scheme=v==='system'?'light dark':v;
