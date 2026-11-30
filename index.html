@@ -65,6 +65,13 @@
 .modern[data-direction=instrument] .sum{font-family:var(--num)}
 .pace-bar .deficit{position:absolute;top:0;bottom:0;border:1px dotted color-mix(in oklab,var(--accent) 50%,transparent);pointer-events:none}
 .target-notch{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);transform:translateX(-100%)}
+.goal-heading{position:relative}
+.modern .target-chip,#insights .chip.target-chip{display:inline-flex;position:relative;justify-content:flex-end;overflow:clip;flex:none}
+.target-chip .chip-label{flex:none}
+.chip-previous{position:absolute;inset:2px 6px auto auto;pointer-events:none}
+.goal-heading .sum{display:inline-flex;justify-content:flex-end;white-space:nowrap;flex:none}
+.goal-heading .sum-copy{flex:none}
+.goal-heading .sum[data-clipped]{overflow:clip}
 .pace-bar .tick::after{content:"";position:absolute;inset:-2px -4px}
 #progress .head{position:relative}
 .modern .week-toggle{display:flex;align-items:center;gap:8px;height:20px;white-space:nowrap;cursor:pointer;border-radius:4px;color:var(--ink2);font-size:11px;font-weight:500;list-style:none}
@@ -130,12 +137,35 @@
 .notice.pending .hair{background:var(--ink2)}.notice.ticker{height:22px;gap:5px;font-size:12px}.ticker .notice-action{height:22px;padding:0 3px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;background:none}.ticker .notice-name{max-width:240px}.notice.ticker .notice-metric{flex-shrink:1;overflow:hidden}.ticker .hair{display:none}
 @keyframes hudIn{from{opacity:0;transform:translateY(8px) scale(.98)}}@keyframes appear{from{opacity:0}}@keyframes leave{to{opacity:0;transform:translateY(4px)}}
 .modern .context-menu{position:fixed;z-index:20;width:max-content;max-width:min(280px,calc(100% - 16px));min-width:200px;max-height:calc(100vh - 16px);overflow:auto;background:color-mix(in srgb,var(--toolbar) 88%,transparent);backdrop-filter:blur(24px) saturate(1.5);border:1px solid var(--rule);box-shadow:inset 0 1px #fff1,0 16px 40px -12px #000d;border-radius:8px;padding:5px;animation:menuIn var(--quick) ease-out}
+.modern .context-menu[inert]{pointer-events:none;view-transition-name:dismissing-menu;animation:none}
+.modern .context-menu.menu-snapshot{backdrop-filter:none}
+::view-transition-group(dismissing-menu){animation:none;opacity:0;z-index:20;backdrop-filter:blur(24px) saturate(1.5);border-radius:8px}
+::view-transition-old(dismissing-menu){display:none}
+::view-transition-new(dismissing-menu){animation:none;mix-blend-mode:normal}
 @keyframes menuIn{from{opacity:0;transform:scale(.97)}}
 .menu-heading{font-size:11px;color:var(--ink2);padding:3px 7px 6px}.context-menu button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:3px 7px;height:24px;border-radius:5px;background:none}.context-menu .item-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .context-menu button:focus,.context-menu button:hover:enabled{background:color-mix(in srgb,var(--ink) 12%,transparent);outline:none}.context-menu button:disabled{opacity:.55}.context-menu hr{border:0;border-top:1px solid var(--rule);margin:4px}.menu-check{width:12px;flex:none}.hint{margin-left:auto;color:var(--ink2);font:11px var(--num)}
+/* Move the list gap into row margins while an editor is present, so a zero-height editor adds no space. */
+.entries:has(>.editor-frame){row-gap:0}
+.entries:has(>.editor-frame)>:not(:last-child):not(.editor-frame){margin-bottom:2px}
+.editor-frame{display:grid;grid-template-rows:1fr;min-width:0}
+.editor-clip{display:flow-root;min-height:0}
+.modern .editor-frame:not(:last-child) .editor{margin-bottom:10px}
 .modern input.rename{width:min(100%,360px);min-width:0;background-color:transparent;font:inherit;padding:0;line-height:inherit}.entry-name:has(input){flex:1;min-width:0}.modern .time-fields{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.time-fields label{display:flex;align-items:center;gap:8px;color:var(--ink2)}.modern .time-fields input{width:5ch;font:14px var(--num);text-align:center}.time-fields .end-actions{margin-left:auto}
 .readout{font:13px var(--num)}.scrub{position:relative;height:32px;border-radius:6px;touch-action:none}.scrub .neighbor,.scrub .block{position:absolute;top:0;bottom:0;background:var(--accent)}.scrub .neighbor{opacity:.25}.scrub .block{border-radius:4px}.modern .handle{position:absolute;top:2px;bottom:2px;transform:translateX(-50%);width:16px;border:1px solid var(--accent);background:var(--bg);border-radius:8px;cursor:ew-resize;padding:0;touch-action:none}.handle::after{content:'';position:absolute;left:6px;top:7px;bottom:7px;width:2px;background:var(--accent)}.scrub-scale{display:flex;justify-content:space-between;color:var(--ink2);font:11px var(--num)}.ghost{position:absolute;top:-3px;bottom:-3px;border:1px dashed var(--ink);pointer-events:none;z-index:2}
 ::view-transition-old(root),::view-transition-new(root){animation:none}::view-transition-group(*){animation-duration:var(--morph);animation-timing-function:cubic-bezier(.22,1.08,.36,1)}::view-transition-old(.record),::view-transition-new(.record){height:100%;object-fit:none;object-position:left center}
+[data-motion-effect="editor"]{view-transition-name:inline-editor}
+[data-motion-effect="editor-neighbor"]{view-transition-class:record editor-neighbor!important}
+[data-motion-effect="rename-row"]{view-transition-name:rename-row}
+[data-motion-effect="rename-card"]{view-transition-name:rename-card}
+[data-motion-effect="rename-toolbar"]{view-transition-name:rename-toolbar}
+[data-motion-effect^="rename-"]{view-transition-class:record}
+[data-motion-effect="category-glyph"]{view-transition-name:category-glyph}
+[data-motion-effect^="category-"]{view-transition-class:category-fade}
+::view-transition-group(inline-editor),::view-transition-group(.editor-neighbor){animation-duration:var(--quick);animation-timing-function:ease-out}
+::view-transition-old(inline-editor){animation:collapse-editor var(--quick) ease-out both}
+::view-transition-group(.category-fade){animation-duration:var(--standard);animation-timing-function:var(--ease)}
+@keyframes collapse-editor{from{clip-path:inset(0)}to{clip-path:inset(0 0 100% 0)}}
 ::view-transition{pointer-events:none}
 .bar-base{position:absolute;inset:0 auto 0 0;background:var(--accent)}.tint{background-color:color-mix(in srgb,var(--accent) 16%,transparent)}
 .ribbon-wipe::after,.delete-wipe::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,var(--fill) 0 5px,var(--hatch-alpha) 5px 6px);animation:wipe var(--morph) ease-out forwards}.delete-wipe::after{background:var(--accent);animation-direction:normal;animation-name:unwipe}
@@ -143,7 +173,12 @@
 .sweep-bar{position:absolute;top:0;bottom:0;left:0;overflow:hidden;pointer-events:none;border-radius:inherit}.sweep-bar::after{content:'';display:block;width:30%;height:100%;background:linear-gradient(90deg,transparent,#ffffff40,transparent);animation:sweep var(--sweep) linear both}@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 .notch-pulse{animation:notch var(--sweep) ease}@keyframes notch{50%{transform:translateX(-100%) scaleY(1.6)}}
 .digit{display:inline-block;overflow:hidden;width:1ch;height:1em;line-height:1em;vertical-align:-.08em}.digit>span,.digit i{display:block;font-style:normal;height:1em}
-@media(prefers-reduced-motion:reduce){.modern *{animation:none!important;transition:none!important}.ribbon-wipe::after,.delete-wipe::after{display:none}}
+@media(prefers-reduced-motion:reduce){
+  .modern *{animation:none!important;transition:none!important}
+  .ribbon-wipe::after,.delete-wipe::after{display:none}
+  .modern .context-menu:not([inert]),.modern #hudHost .notice{animation:appear 120ms ease-out both!important}
+  .modern #hudHost .notice.leaving{animation:progress-out 120ms ease-out both!important}
+}
 @container(max-width:490px){.notice.ticker{gap:3px}.ticker .notice-action{padding-inline:1px}.ticker .notice-name{min-width:0}.time-fields .end-actions{width:100%;justify-content:flex-end}}
 #hudHost,.context-menu{margin:0;right:auto}.modern #hudHost{top:auto;padding:0;border:0;background:transparent;color:var(--ink);overflow:visible}.modern .context-menu{margin:0;bottom:auto;right:auto;color:var(--ink)}
 </style><style id="progress-view">
@@ -188,6 +223,7 @@ main{max-width:1196px}
 #scope-switch{margin-left:auto}.modern #scope-switch:not([hidden])~.arrows{margin-left:0}
 .modern #jump-period{width:auto;font:500 12px/18px -apple-system,sans-serif;padding:2px 8px;border:1px solid var(--rule);border-radius:6px}
 #insights{min-width:0;display:grid;gap:28px;--off:color-mix(in oklab,var(--ink) 3%,var(--bg));--grid:color-mix(in oklab,var(--ink) 7%,transparent);--on-cat:#111214;--hatch:var(--hatch-alpha)}
+#insights .stat{position:relative}
 #insights .plot{min-width:0;position:relative}
 #insights .plot-svg{width:100%;height:auto;display:block}
 #insights button{color:inherit}
@@ -252,7 +288,7 @@ main{max-width:1196px}
 <div class="toolbar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><div class="page-seg" role="group" aria-label="Page"><button data-page="today" title="Today · ⌥⌘1">Today</button><button data-page="progress" title="Progress · ⌥⌘2">Progress</button></div><div class="period-title"><h1 id="period-title" tabindex="-1">Today</h1><span id="period-caption" class="caption secondary" title="America/New_York · GMT −05:00">Friday, November 27</span></div>
 <div class="toolbar-run" hidden role="group" aria-label="Running session"><i class="glyph" aria-hidden="true"></i><span class="run-name"></span><span class="num" data-toolbar-elapsed></span><button class="cmd" type="button" data-action="toolbar-stop">Stop <span class="shortcut">⌘.</span></button></div>
 <div id="scope-switch" class="page-seg" role="group" aria-label="Progress scope" hidden><button data-scope="day">Day</button><button data-scope="week">Week</button></div><div class="arrows"><button id="prev-period" aria-label="Previous day">‹</button><button id="next-period" disabled aria-label="Next day">›</button><button id="jump-period" hidden></button></div></div>
-<div class="work"><div class="top"><div id="composer"></div><section id="progress" aria-label="Daily targets"></section></div><section id="timeline" aria-label="Timeline"></section><div id="insights" hidden></div><span class="sr" id="session-mark-keys">Use Left and Right to choose a session in time order. Press Return to focus its row.</span><section id="sessions" aria-label="Sessions"></section></div>
+<div class="work"><div class="top"><div id="composer"></div><section id="progress" aria-label="Daily targets"></section></div><section id="timeline" aria-label="Timeline"></section><div id="insights" hidden></div><span class="sr" id="progress-mark-keys">Use Left and Right to choose a session in time order. Press Return to focus its row.</span><span class="sr" id="session-mark-keys">Use Left and Right to choose a session in time order. Press Space to show its row, or Return to rename it. On an untracked interval, press Return to fill it.</span><section id="sessions" aria-label="Sessions"></section></div>
 <div id="chart-tip" class="cross-tip" role="tooltip" hidden></div><div id="hudHost"></div><div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div></section>
 </div></main>
 <script>
@@ -362,13 +398,26 @@ main{max-width:1196px}
   document.documentElement.style.setProperty('--motion-scale',scale);
   let activeTransition=null, feedback=null, pending=null, menu=null, edit=null;
   let preferredRow=null, preferredInterval=null, feedbackTimer=0, feedbackRevision=0;
+  function coveragePercent(tracked,length){
+    if(!length)return null;
+    return tracked===length?100:Math.min(99,Math.round(100*tracked/length));
+  }
+  function attainedStatus(excess,reached){
+    const overMinutes=Math.floor(excess/60);
+    return {
+      overMinutes,
+      pace:overMinutes?'✓ '+overMinutes+'m over target':'✓ Target met'+(reached?' · '+reached:''),
+      paceTitle:reached?'Target met at '+reached:''
+    };
+  }
   function derive(m){
     const at=now(m), fraction=position(at), records=m.entries.slice(), segments=[], stats={};
     if(m.running)records.push({...m.running,e:at,live:true});
     records.sort((a,b)=>a.s-b.s || a.e-b.e);
     for(const k of categories)stats[k]={total:0,expected:targets[k]*fraction,metAt:null,parts:[]};
-    const past=m.iso!==reviewDate;
-    const first=past?(records[0]?.s??at):Math.min(day.start,records[0]?.s??at);
+    const first=Math.min(day.start,records[0]?.s??day.start);
+    const last=m.iso===reviewDate?at:Math.max(day.end,records.at(-1)?.e??day.end);
+    const length=records.length||m.iso===reviewDate?Math.max(0,last-first):0;
     let cursor=first, total=0;
     function gap(s,e){if(e>s)segments.push({gap:true,id:'g'+s,s,e})}
     for(const r of records){
@@ -378,20 +427,22 @@ main{max-width:1196px}
       k.parts.push({...r,offset:k.total});k.total+=length;total+=length;
       segments.push(r);cursor=Math.max(cursor,r.e);
     }
-    if(!past)gap(cursor,at);
+    if(records.length||m.iso===reviewDate)gap(cursor,last);
     for(const k of categories){
       const a=stats[k],t=targets[k], lead=a.total-a.expected, ratio=a.expected?a.total/a.expected:1;
       a.scale=Math.max(t,a.total);
       a.met=a.total>=t;a.good=a.met||(fraction<1&&ratio>=.9);
-      if(a.total>t)a.pace='✓ '+duration(a.total-t)+' over target';
-      else if(a.met)a.pace='✓ Target met · '+time(a.metAt);
-      else if(fraction===1)a.pace=duration(Math.round((t-a.total)/60)*60)+' under target';
-      else if(ratio>=1.05&&lead>=300)a.pace='+'+duration(Math.round(lead/60)*60)+' ahead';
-      else a.pace=ratio>=.9?'On pace':duration(Math.round(-lead/60)*60)+' to pace';
-      a.paceTitle=a.met?'Target met at '+time(a.metAt):'Expected by '+time(at)+' · '+duration(a.expected);
+      if(a.met)Object.assign(a,attainedStatus(a.total-t,time(a.metAt)));
+      else{
+        if(fraction===1)a.pace=duration(Math.round((t-a.total)/60)*60)+' under target';
+        else if(ratio>=1.05&&lead>=300)a.pace='+'+duration(Math.round(lead/60)*60)+' ahead';
+        else a.pace=ratio>=.9?'On pace':duration(Math.round(-lead/60)*60)+' to pace';
+        a.paceTitle='Expected by '+time(at)+' · '+duration(a.expected);
+      }
     }
-    const missing=Math.max(0,at-first-total), coverage=at>first?(missing?Math.min(99,Math.round(total*100/(at-first))):100):0;
-    return {at,first,stats,total,segments,records,missing,coverage,firstGap:segments.find(r=>r.gap&&r.e-r.s>=60),fraction};
+    const missing=length-total;
+    const coverage=!length&&m.iso===reviewDate&&records.length?0:coveragePercent(total,length);
+    return {at,first,last,length,stats,total,segments,records,missing,coverage,firstGap:segments.find(r=>r.gap&&r.e-r.s>=60),fraction};
   }
   function picker(key,value){
     return `<div class="picker" role="group" aria-label="${key==='gapCat'?'Gap':'Activity'} category">${categories.map(k=>`<button type="button" data-picker="${key}" data-cat="${k}" tabindex="${k===value?0:-1}" aria-pressed="${k===value}" title="${names[k]} · ⌘${k==='ship'?1:2}">${glyph(k)}${names[k]}</button>`).join('')}</div>`;
@@ -408,12 +459,13 @@ main{max-width:1196px}
       <div class="compose-actions">${picker('cat',m.cat)}<button class="cmd primary ${m.cat}" type="submit">${buttonIcon('start')}Start</button></div></form>`;
   }
   function coverage(d){
+    if(!d.records.length&&d.at<=day.start)return `<div class="coverage secondary">Your day starts at ${time(day.start)}</div>`;
     if(d.coverage===100)return `<div class="coverage"><span aria-hidden="true">✓</span><span>Every minute since ${time(d.first)} accounted for</span></div>`;
     const gapText=d.missing>=60?Math.floor(d.missing/60)+' min untracked':duration(d.missing)+' untracked';
-    return `<div class="coverage"><span><span class="value"><span data-coverage>${d.coverage}</span>%</span> of your day accounted for</span>${d.missing?`<span aria-hidden="true"> · </span>${d.firstGap?`<button class="text-btn" data-action="firstgap">${gapText}</button>`:gapText}`:''}</div>`;
+    return `<div class="coverage"><span><span class="value"><span data-coverage>${d.coverage??0}</span>%</span> of your day accounted for</span>${d.missing?`<span aria-hidden="true"> · </span>${d.firstGap?`<button class="text-btn" data-action="firstgap">${gapText}</button>`:gapText}`:''}</div>`;
   }
-  const sum=(k,d)=>`<span class="sum"><strong class="total" data-total="${k}">${duration(d.stats[k].total)}</strong> <span class="secondary">of ${duration(targets[k])}</span></span>`;
-  const chip=(k,d)=>`<span data-chip="${k}" class="chip${d.stats[k].good?' good':''}" title="${d.stats[k].paceTitle}">${d.stats[k].pace}</span>`;
+  const sum=(k,d)=>`<span class="sum"><span class="sum-copy"><strong class="total" data-total="${k}">${duration(d.stats[k].total)}</strong> <span class="secondary">of ${duration(targets[k])}</span></span></span>`;
+  const targetChip=(k,a)=>`<span data-chip="${k}" class="chip target-chip${a.good?' good':''}"${a.paceTitle?` title="${esc(a.paceTitle)}"`:''}><span class="chip-label">${esc(a.pace)}</span></span>`;
   function pieces(k,a){
     return a.parts.flatMap(r=>{
       const end=r.offset+r.e-r.s;
@@ -423,7 +475,7 @@ main{max-width:1196px}
   function bars(d){
     return `<div class="head"><h2>Daily targets</h2>${win.dataset.viz==='v3'?week():''}</div><div class="goals-grid">${categories.map(k=>{
       const a=d.stats[k];
-      return `<div class="${k}"><div class="goal-heading"><strong class="label">${category(k)}</strong>${sum(k,d)}${chip(k,d)}</div><div class="pace-bar"><div class="bar-clip" data-pieces="${k}">${pieces(k,a)}</div><i class="deficit" data-deficit="${k}" ${a.total>=a.expected?'hidden':''} style="left:${pct(a.total/a.scale)};width:${pct(Math.max(0,a.expected-a.total)/a.scale)}"></i><i class="target-notch" data-target="${k}" style="left:${pct(targets[k]/a.scale)}" title="Daily target · ${duration(targets[k])}"></i><i class="tick" data-tick="${k}" style="left:${pct(a.expected/a.scale)}" title="Pace for ${time(d.at)} · ${duration(a.expected)}"></i></div></div>`;
+      return `<div class="${k}"><div class="goal-heading"><strong class="label">${category(k)}</strong>${sum(k,d)}${targetChip(k,a)}</div><div class="pace-bar"><div class="bar-clip" data-pieces="${k}">${pieces(k,a)}</div><i class="deficit" data-deficit="${k}" ${a.total>=a.expected?'hidden':''} style="left:${pct(a.total/a.scale)};width:${pct(Math.max(0,a.expected-a.total)/a.scale)}"></i><i class="target-notch" data-target="${k}" style="left:${pct(targets[k]/a.scale)}" title="Daily target · ${duration(targets[k])}"></i><i class="tick" data-tick="${k}" style="left:${pct(a.expected/a.scale)}" title="Pace for ${time(d.at)} · ${duration(a.expected)}"></i></div></div>`;
     }).join('')}</div>${coverage(d)}`;
   }
   const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -435,7 +487,7 @@ main{max-width:1196px}
     return weekdays[i]+' '+(23+i)+' · '+totals+detail+(i>4?' · No target':'');
   }
   function weekDigest(w){
-    return categories.map(k=>names[k]+' '+duration(w.totals[k])+' of '+duration(5*targets[k])).join(' · ')+' · '+w.coverage+'% covered';
+    return categories.map(k=>names[k]+' '+duration(w.totals[k])+' of '+duration(5*targets[k])).join(' · ')+' · '+(w.coverage===null?'—':w.coverage+'%')+' covered';
   }
   function week(){
     const weekTotals=weekStats(currentMonday),days=weekTotals.dates.map(d=>categories.map(k=>d.stats[k].total));
@@ -469,32 +521,49 @@ main{max-width:1196px}
       event.preventDefault();event.stopPropagation();details.open=false;details.querySelector('summary').focus();
     }
   });
-  const gapLabel=r=>`Untracked, ${time(r.s)} to ${time(r.e)}, ${Math.floor((r.e-r.s)/60)} minutes. Fill gap`;
+  const gapDuration=(r,unit)=>r.e-r.s<60?duration(r.e-r.s):Math.floor((r.e-r.s)/60)+' '+unit;
+  const gapLabel=r=>`Untracked, ${time(r.s)} to ${time(r.e)}, ${gapDuration(r,'minutes')}. Fill gap`;
   const tooltip=r=>r.gap?gapLabel(r):`${r.cat==='ship'?'■':'●'} ${names[r.cat]} · ${r.name} · ${time(r.s)}–${time(r.e)} · ${duration(r.e-r.s)}`;
   function renderProgress(m,d){return bars(d)}
   function ribbon(d){
     const segments=d.segments.filter(r=>!r.gap||r.e-r.s>=60);
     const entry=segments.find(r=>r.gap)||segments[0];
-    const mark=r=>`<button tabindex="${r===entry?0:-1}" class="interval ${r.gap?'hatched':r.cat}${r.live?' live-segment':''}" data-interval="${r.id}" data-action="${r.gap?'gap':'row'}" data-id="${r.id}" style="left:${pct(position(r.s))};width:${pct(position(r.e)-position(r.s))}" title="${esc(tooltip(r))}" aria-label="${esc(tooltip(r))}"></button>`;
-    return `<div class="head"><h2>Timeline</h2><span class="caption secondary" title="Assumed workday for pace calculations">Assumed workday · ${time(day.start)}–${time(day.end)}</span></div><div class="ticks" aria-hidden="true">${Array.from({length:13},(_,i)=>`<span class="${i%3?'minor-tick':''}" style="left:${pct(i/12)}">${pad(9+i)}</span>`).join('')}</div><div class="ribbon"><div class="ribbon-clip" role="toolbar" aria-label="Timeline intervals" aria-describedby="ribbon-keys">${segments.map(mark).join('')}</div><span class="sr" id="ribbon-keys">Use Left and Right arrow keys to choose an interval, then Return to open it.</span><span class="half-ticks"></span><i class="now-rule${d.fraction===1?' at-end':d.fraction===0?' at-start':''}" style="left:${pct(d.fraction)}" title="Now · ${time(d.at)}"><span>now</span></i></div>`;
+    const mark=r=>`<button tabindex="${r===entry?0:-1}" aria-describedby="session-mark-keys" class="interval ${r.gap?'hatched':r.cat}${r.live?' live-segment':''}" data-interval="${r.id}" data-action="${r.gap?'gap':'row'}" data-id="${r.id}" style="left:${pct(position(r.s))};width:${pct(position(r.e)-position(r.s))}" title="${esc(tooltip(r))}" aria-label="${esc(tooltip(r))}"></button>`;
+    return `<div class="head"><h2>Timeline</h2><span class="caption secondary" title="Assumed workday for pace calculations">Assumed workday · ${time(day.start)}–${time(day.end)}</span></div><div class="ticks" aria-hidden="true">${Array.from({length:13},(_,i)=>`<span class="${i%3?'minor-tick':''}" style="left:${pct(i/12)}">${pad(9+i)}</span>`).join('')}</div><div class="ribbon"><div class="ribbon-clip" role="toolbar" aria-label="Timeline intervals">${segments.map(mark).join('')}</div><span class="half-ticks"></span><i class="now-rule${d.fraction===1?' at-end':d.fraction===0?' at-start':''}" style="left:${pct(d.fraction)}" title="Now · ${time(d.at)}"><span>now</span></i></div>`;
+  }
+  function editorFrame(form){
+    return `<div class="editor-frame"><div class="editor-clip">${form}</div></div>`;
   }
   function editor(r){
-    return `<form novalidate class="editor ${m.gapCat}" id="gapForm"><label class="label" for="gapName">Fill gap <span class="secondary">· ${time(r.s)}–${time(r.e)}</span></label><input type="text" maxlength="100" autocomplete="off" id="gapName" placeholder="What did you work on?" value="${esc(m.gapName)}"><div class="compose-actions">${picker('gapCat',m.gapCat)}<div class="end-actions"><button type="button" class="plain" data-action="cancel">Cancel</button><button type="submit" class="cmd primary ${m.gapCat}">Save session</button></div></div></form>`;
+    return editorFrame(`<form novalidate class="editor ${m.gapCat}" id="gapForm"><label class="label" for="gapName">Fill gap <span class="secondary">· ${time(r.s)}–${time(r.e)}</span></label><input type="text" maxlength="100" autocomplete="off" id="gapName" placeholder="What did you work on?" value="${esc(m.gapName)}"><div class="compose-actions">${picker('gapCat',m.gapCat)}<div class="end-actions"><button type="button" class="plain" data-action="cancel">Cancel</button><button type="submit" class="cmd primary ${m.gapCat}">Save session</button></div></div></form>`);
   }
   function sessions(d){
-    const visible=d.segments.filter(r=>!r.gap||r.e-r.s>=300||m.gap?.id===r.id);
+    const visible=route.scope==='day'
+      ? d.segments
+      : d.segments.filter(r=>!r.gap||r.e-r.s>=300||m.gap?.id===r.id);
     const limit=route.scope==='day'&&!expanded?6:visible.length;
     const rows=visible.slice(0,limit).map(r=>{
       if(r.gap){
         const open=m.gap?.id===r.id;
-        if(r.e-r.s<300&&!open)return '';
-        return `<button id="row-${r.id}" class="gap-row hatched" data-action="gap" data-id="${r.id}" aria-label="${gapLabel(r)}" aria-expanded="${open}"><span>${Math.floor((r.e-r.s)/60)} min untracked · ${time(r.s)}–${time(r.e)}</span><span class="fill-label">+ Fill gap</span></button>`+(open?editor(r):'');
+        return `<button id="row-${r.id}" class="gap-row hatched" data-action="gap" data-id="${r.id}" aria-label="${gapLabel(r)}" aria-expanded="${open}"><span>${gapDuration(r,'min')} untracked · ${time(r.s)}–${time(r.e)}</span><span class="fill-label">+ Fill gap</span></button>`+(open?editor(r):'');
       }
       return `<div id="row-${r.id}" class="session ${r.cat}" tabindex="-1" title="${esc(tooltip(r))}"><span class="starttime num">${time(r.s)}<small data-end="${r.id}">${time(r.e)}</small></span>${glyph(r.cat)}<span class="sr">${names[r.cat]} · </span><span class="entry-name${r.name===untitled?' secondary':''}">${esc(r.name)}</span><span class="leader"></span>${r.live?`<span class="live-tag"><i class="live-dot ${r.cat}"></i>live</span>`:''}<span class="metric" ${r.live?'data-live-duration':''}>${r.live?shortLive(r.e-r.s):duration(r.e-r.s)}</span></div>`;
     }).join('');
     return `<div class="head"><h2>Sessions</h2><span class="secondary caption">${d.records.length} ${d.records.length===1?'session':'sessions'} · <span data-tracked>${duration(d.total)}</span> tracked</span></div><div class="entries">${rows||(route.scope==='today'?'<p class="secondary">No sessions yet — start one above</p>':'')}</div>${visible.length>limit?'<button id="more-rows">'+(visible.length-limit)+' more…</button>':''}`;
   }
   const toolbarRun=win.querySelector('.toolbar-run');
+  const accountedTargets=new Set();
+  let lastTargetTick=null;
+  function targetTickSample(at,live){
+    return live.running&&!document.hidden&&!win.hidden?{at,wall:Date.now(),generation}:null;
+  }
+  function trackTargetTick(at,live){
+    const previous=lastTargetTick,next=targetTickSample(at,live);
+    lastTargetTick=next;
+    // A delayed timer or a resumed tab should display the current state without replaying a missed crossing.
+    const continuous=previous&&next&&previous.generation===generation&&at>previous.at&&at-previous.at<=2&&next.wall-previous.wall<=2000;
+    return continuous?previous:null;
+  }
   let composerAbove=false;
   function showToolbarRun(){
     toolbarRun.hidden=!(route.scope==='today'&&m.running&&composerAbove);
@@ -509,11 +578,14 @@ main{max-width:1196px}
     const today=route.scope==='today';
     win.querySelector('.top').hidden=!today;$('#timeline').hidden=!today;$('#insights').hidden=today;
     if(!today){
+      const live=modelFor(reviewDate);
+      lastTargetTick=targetTickSample(now(live),live);
       $('#composer').replaceChildren();$('#progress').replaceChildren();$('#timeline').replaceChildren();
       toolbarRun.hidden=true;win.removeAttribute('data-tracking');renderInsights();return;
     }
     $('#insights').replaceChildren();$('#sessions').hidden=false;
     const d=derive(m);
+    lastTargetTick=targetTickSample(d.at,m);
     win.toggleAttribute('data-tracking',!!m.running);
     if(m.running){
       toolbarRun.querySelector('.glyph').className='glyph '+m.running.cat;
@@ -531,28 +603,40 @@ main{max-width:1196px}
   }
   function tick(){
     if(route.scope!=='today'){
-      const live=modelFor(reviewDate),minute=Math.floor(now(live)/60);
-      if(live.running&&minute!==lastMinute&&!edit&&!menu&&!m.gap){
+      const live=modelFor(reviewDate),weekly=route.scope==='week';
+      if(!live.running||route.iso!==(weekly?currentMonday:reviewDate)){lastTargetTick=null;return}
+      const at=now(live),minute=Math.floor(at/60),previous=trackTargetTick(at,live);
+      const w=weekly?weekStats(route.iso):null,d=w?null:dayStats(route.iso),current=w||d;
+      if(minute!==lastMinute&&!edit&&!menu&&!m.gap){
         lastMinute=minute;
-        if(route.iso===reviewDate||route.iso===currentMonday){
-          const el=document.activeElement,selector=el?.id?'#'+CSS.escape(el.id):el?.dataset.table?'[data-table="'+el.dataset.table+'"]':el?.dataset.openDay?'button[data-open-day="'+el.dataset.openDay+'"]':null;
-          renderInsights();if(selector)win.querySelector(selector)?.focus({preventScroll:true});
-        }
+        const el=document.activeElement,selector=el?.id?'#'+CSS.escape(el.id):el?.dataset.table?'[data-table="'+el.dataset.table+'"]':el?.dataset.openDay?'button[data-open-day="'+el.dataset.openDay+'"]':null;
+        renderInsights(current);if(selector)win.querySelector(selector)?.focus({preventScroll:true});
+      }else{
+        updateText('[data-progress-coverage]',current.coverage===null?'—':current.coverage+'%');
+        updateText('[data-coverage-note]',coverageNote(current,!!d));
+      }
+      for(const k of categories){
+        const status=summaryTarget(k,w,d);
+        updateTargetChip(k,status,d?d.stats[k].total:w.totals[k],!!previous);
       }
       return;
     }
-    if(win.hidden||!m.running||!interval(m.running.id))return;
+    if(win.hidden||!m.running||!interval(m.running.id)){lastTargetTick=null;return}
     const d=derive(m), r=d.records.find(r=>r.live),age=r.e-r.s;
+    const previous=trackTargetTick(d.at,m);
     updateText('[data-toolbar-elapsed]',elapsed(age));
-    updateText('[data-elapsed]',elapsed(age));updateText('[data-live-duration]',shortLive(age));updateText('[data-center]',shortLive(age));updateText('[data-now]',time(d.at));updateText('[data-tracked]',duration(d.total));updateText(`[data-end="${r.id}"]`,time(r.e));updateText('[data-coverage]',String(d.coverage));
+    updateText('[data-elapsed]',elapsed(age));updateText('[data-live-duration]',shortLive(age));updateText('[data-center]',shortLive(age));updateText('[data-now]',time(d.at));updateText('[data-tracked]',duration(d.total));updateText(`[data-end="${r.id}"]`,time(r.e));
+    if(d.coverage===100&&win.querySelector('[data-coverage]')){
+      win.querySelector('.coverage').outerHTML=coverage(d);
+    }else updateText('[data-coverage]',String(d.coverage??0));
     const rule=win.querySelector('.now-rule');rule.style.left=pct(d.fraction);rule.title='Now · '+time(r.e);
     const seg=win.querySelector(`[data-interval="${r.id}"]`);seg.style.width=pct(position(r.e)-position(r.s));
     for(const el of [seg,$('#row-'+r.id)]){el.setAttribute('aria-label',tooltip(r));el.title=tooltip(r)}
     for(const k of categories){
       const a=d.stats[k], f=a.total/targets[k], board=win.querySelector(`[data-pieces="${k}"]`);
-      updateText(`[data-total="${k}"]`,duration(a.total));
-      const chipNode=win.querySelector(`[data-chip="${k}"]`);chipNode.classList.toggle('good',a.good);
-      chipNode.textContent=a.pace;chipNode.title=a.paceTitle;
+      const crossed=previous&&k===r.cat&&a.met&&a.metAt>previous.at&&!accountedTargets.has(k);
+      if(a.met)accountedTargets.add(k);
+      updateTargetChip(k,a,a.total,!!previous);
       const tick=win.querySelector(`[data-tick="${k}"]`);if(tick){tick.style.left=pct(a.expected/a.scale);tick.title='Pace for '+time(d.at)+' · '+duration(a.expected)}
       const notch=win.querySelector(`[data-target="${k}"]`),deficit=win.querySelector(`[data-deficit="${k}"]`);
       if(notch)notch.style.left=pct(targets[k]/a.scale);
@@ -576,6 +660,7 @@ main{max-width:1196px}
           if(p===part)el.title=r.name+' · '+duration(age);
         }
       }
+      if(crossed&&!motion.matches)celebrateTarget(k);
       const w=win.querySelector(`[data-week="${k}"]`);if(w)w.style.height=pct(clamp(f));
     }
     updateWeek(d);
@@ -649,21 +734,21 @@ main{max-width:1196px}
     $('#announce').textContent='';
   }
   function paintFeedback(swap=false){
-    const msg=feedback;if(!msg)return;
+    const msg=feedback;if(!msg||msg.leaving)return;
     const ticker=route.scope==='today'&&$('#feedback').value==='ticker',host=ticker?win.querySelector('.ticker-slot'):hudHost;
     win.querySelectorAll('.notice').forEach(el=>el.remove());
     if(!host)return;
     if(canPopover&&ticker&&hudHost.matches(':popover-open'))hudHost.hidePopover();
     host.innerHTML=`<div class="notice ${ticker?'ticker':'hud'} ${swap?'swap':''} ${msg.cat||''} ${msg.keep?'pending':''}">
       ${msg.keep?'':'<span aria-hidden="true">✓</span>'}<strong>${esc(msg.title)}</strong>
-      ${msg.name?`<span class="notice-name" title="${esc(msg.name)}">${esc(msg.name)}</span>`:''}
+      ${msg.name?`<span class="notice-name${msg.name===untitled?' secondary':''}" title="${esc(msg.name)}">${esc(msg.name)}</span>`:''}
       ${msg.metric?`<span class="notice-metric">${msg.cat?glyph(msg.cat):''}${esc(msg.metric)}${ticker&&msg.cat?' '+names[msg.cat]:''}</span>`:''}
       ${msg.action===false?'':`<button class="notice-action" type="button" data-action="${msg.keep?'keep':msg.redo?'redo':'undo'}">${msg.keep?'Keep':msg.redo?'Redo ⇧⌘Z':'Undo ⌘Z'}</button>`}<i class="hair" aria-hidden="true"></i></div>`;
     if(!ticker){placeHUD();if(canPopover&&!hudHost.matches(':popover-open'))hudHost.showPopover()}
     syncFeedback();
   }
   function syncFeedback(){
-    if(!feedback)return;
+    if(!feedback||feedback.leaving)return;
     const el=win.querySelector('.notice');if(!el)return;
     clearTimeout(feedbackTimer);
     const t=performance.now();
@@ -676,14 +761,19 @@ main{max-width:1196px}
     const revision=feedbackRevision;
     feedbackTimer=setTimeout(()=>{
       if(revision!==feedbackRevision)return;
-      const el=win.querySelector('.notice');if(el&&!motion.matches)el.style.animation='leave '+160*scale+'ms ease both';
-      feedbackTimer=setTimeout(()=>{if(revision===feedbackRevision)clearFeedback()},motion.matches?0:160*scale);
+      const el=win.querySelector('.notice');
+      const reducedHUD=motion.matches&&el?.classList.contains('hud');
+      feedback.leaving=true;
+      if(reducedHUD)el.classList.add('leaving');
+      else if(el&&!motion.matches)el.style.animation='leave '+160*scale+'ms ease both';
+      feedbackTimer=setTimeout(()=>{if(revision===feedbackRevision)clearFeedback()},reducedHUD?120:motion.matches?0:160*scale);
     },feedback.remaining);
   }
   function showFeedback(msg,swap){
     clearFeedback();if(!msg)return;
     feedback={...msg,remaining:6000,since:null};paintFeedback(swap);
-    $('#announce').textContent=[msg.title,msg.name,msg.metric,msg.cat&&names[msg.cat],msg.keep?'Keep available':''].filter(Boolean).join('. ');
+    $('#announce').textContent=msg.history?[msg.title,msg.name].filter(Boolean).join(', '):
+      [msg.title,msg.name,msg.metric,msg.cat&&names[msg.cat],msg.keep?'Keep available':''].filter(Boolean).join('. ');
   }
   function snapshot(subject=m){
     const model=structuredClone(subject);
@@ -697,7 +787,7 @@ main{max-width:1196px}
   }
   function roll(el,from,to){
     if(!el||from===to||motion.matches)return;
-    if(from.replace(/\d/g,'#')!==to.replace(/\d/g,'#')){el.animate([{opacity:.25},{opacity:1}],{duration:600*scale});return}
+    if(from.replace(/\d/g,'#')!==to.replace(/\d/g,'#')){el.animate([{opacity:.25},{opacity:1}],{id:'value-roll',duration:600*scale});return}
     el.setAttribute('aria-label',to);el.replaceChildren();
     for(let i=0;i<to.length;i++){
       if(from[i]===to[i]){el.append(to[i]);continue}
@@ -708,30 +798,161 @@ main{max-width:1196px}
       strip.style.transform=translate(to[i]);
       strip.animate([{transform:translate(from[i])},{transform:translate(to[i])}],{duration:600*scale,easing:'cubic-bezier(.2,.8,.2,1)',delay:120*scale,fill:'backwards'});
     }
-    setTimeout(()=>{if(el.isConnected){el.textContent=to;el.removeAttribute('aria-label')}},720*scale);
+    setTimeout(()=>{if(el.isConnected&&el.getAttribute('aria-label')===to){el.textContent=to;el.removeAttribute('aria-label')}},720*scale);
+  }
+  function sweep(el,width,left='0%'){
+    const bar=document.createElement('i');bar.className='sweep-bar';bar.style.width=width;bar.style.left=left;el.append(bar);
+    setTimeout(()=>bar.remove(),700*scale);
+  }
+  const chipMotion=new WeakMap();
+  const chipFor=k=>win.querySelector(`[data-chip="${k}"]`);
+  const chipLabel=chip=>chip.querySelector('.chip-label');
+  const chipSum=chip=>chip.closest('.goal-heading')?.querySelector('.sum');
+  const canAnimateChip=()=>!motion.matches&&!document.hidden;
+  function targetChipFrame(chip){
+    const label=chipLabel(chip), previous=chipMotion.get(chip)?.previous, sum=chipSum(chip);
+    const visible=previous&&Number(getComputedStyle(previous).opacity)>Number(getComputedStyle(label).opacity)?previous:label;
+    return {
+      text:visible.textContent, ink:getComputedStyle(visible).color,
+      width:chip.getBoundingClientRect().width, background:getComputedStyle(chip).backgroundColor,
+      sumWidth:sum?.getBoundingClientRect().width
+    };
+  }
+  function animateTargetChip(chip,from){
+    const label=chipLabel(chip),sum=chipSum(chip),toWidth=chip.getBoundingClientRect().width;
+    const previous=document.createElement('span');
+    previous.className='chip-previous';previous.setAttribute('aria-hidden','true');
+    previous.textContent=from.text;previous.style.color=from.ink;
+    chip.append(previous);
+    const quick={duration:120*scale,easing:'ease-out',fill:'backwards'};
+    const animations=[
+      chip.animate([{width:from.width+'px',backgroundColor:from.background},{width:toWidth+'px',backgroundColor:getComputedStyle(chip).backgroundColor}],quick),
+      label.animate([{opacity:0},{opacity:1}],quick),
+      previous.animate([{opacity:1},{opacity:0}],quick)
+    ];
+    if(sum&&from.sumWidth!=null){
+      const width=sum.getBoundingClientRect().width;
+      const heading=sum.parentElement;
+      const labelWidth=heading.querySelector('.label').getBoundingClientRect().width;
+      const gaps=2*parseFloat(getComputedStyle(heading).columnGap);
+      // The new total can use the free space to its left as its box grows, unless the category label needs that room.
+      if(labelWidth+gaps+Math.max(from.width,toWidth)+Math.max(from.sumWidth,width)>heading.clientWidth)sum.dataset.clipped='';
+      animations.push(sum.animate([{width:from.sumWidth+'px'},{width:width+'px'}],quick));
+    }
+    const start=document.timeline.currentTime;
+    for(const animation of animations)animation.startTime=start;
+    const clear=()=>{
+      previous.remove();
+      if(sum)delete sum.dataset.clipped;
+      chipMotion.delete(chip);
+    };
+    chipMotion.set(chip,{animations,previous,clear});
+    animations[0].finished.then(()=>{
+      if(chipMotion.get(chip)?.previous===previous)clear();
+    },()=>{});
+  }
+  function cancelTargetChipMotion(chip){
+    const current=chipMotion.get(chip);
+    if(!current)return;
+    for(const animation of current.animations)animation.cancel();
+    current.clear();
+  }
+  function updateTargetChip(k,status,seconds,animate){
+    const chip=chipFor(k),label=chipLabel(chip);
+    const changed=label.textContent!==status.pace;
+    const from=changed&&animate&&canAnimateChip()?targetChipFrame(chip):null;
+    if(changed){
+      cancelTargetChipMotion(chip);
+      label.textContent=status.pace;
+    }
+    chip.classList.toggle('good',!!status.good);
+    const title=status.paceTitle||'';
+    if(chip.title!==title)chip.title=title;
+    const total=win.querySelector(`[data-total="${k}"],[data-summary-total="${k}"]`),value=duration(seconds);
+    if(changed||(total.getAttribute('aria-label')||total.textContent)!==value){
+      for(const animation of total.getAnimations())if(animation.id==='value-roll')animation.cancel();
+      total.removeAttribute('aria-label');
+      if(total.textContent!==value)total.textContent=value;
+    }
+    if(from)animateTargetChip(chip,from);
+  }
+  function celebrateTarget(k){
+    const notch=win.querySelector(`[data-target="${k}"]`);
+    notch.classList.add('notch-pulse');sweep(notch.parentElement,'100%');
+    setTimeout(()=>notch.classList.remove('notch-pulse'),700*scale);
   }
   function celebrate(before,after){
-    function sweep(el,width){
-      const bar=document.createElement('i');bar.className='sweep-bar';bar.style.width=width;el.append(bar);
-      setTimeout(()=>bar.remove(),700*scale);
-    }
     if(motion.matches||route.scope!=='today')return;
     for(const k of categories)if(!before.stats[k].met&&after.stats[k].met){
-      const notch=win.querySelector(`[data-target="${k}"]`);notch.classList.add('notch-pulse');sweep(notch.parentElement,'100%');
+      celebrateTarget(k);
     }
     if(before.coverage!==100&&after.coverage===100){
       const ribbon=win.querySelector('.ribbon'),start=position(after.first);
-      sweep(ribbon,pct(after.fraction-start));ribbon.lastElementChild.style.left=pct(start);
+      sweep(ribbon,pct(after.fraction-start),pct(start));
       win.querySelector('.coverage').animate([{opacity:.2},{opacity:1}],{duration:220*scale});
+    }
+  }
+  function clearMotionEffects(){
+    for(const el of win.querySelectorAll('[data-motion-effect]'))el.removeAttribute('data-motion-effect');
+  }
+  function markEditorNeighbors(ids){
+    for(const id of ids){
+      const el=row(id);
+      if(el)el.dataset.motionEffect='editor-neighbor';
+    }
+  }
+  function markChangedSurfaces(id,field){
+    if(!id)return;
+    if(field==='name'){
+      const surfaces=[
+        ['rename-row',row(id)?.querySelector('.entry-name')],
+        ['rename-card',win.querySelector('.compose.running')?.querySelector('.run-title')],
+        ['rename-toolbar',toolbarRun.hidden?null:toolbarRun.querySelector('.run-name')]
+      ];
+      for(const [effect,el] of surfaces){
+        if(el&&(effect==='rename-row'||m.running?.id===id))el.dataset.motionEffect=effect;
+      }
+    }else{
+      const glyph=row(id)?.querySelector('.glyph'),seg=interval(id);
+      if(glyph)glyph.dataset.motionEffect='category-glyph';
+      if(seg)seg.dataset.motionEffect='category-segment';
     }
   }
   function mutate(label,change,options={}){
     activeTransition?.skipTransition();const ticket=++generation;
+    clearMotionEffects();
     const before=derive(m),snap=snapshot(),swap=!!feedback;
+    const chipFrames=canAnimateChip()?categories.map(k=>{
+      const chip=chipFor(k);
+      return chip&&{...targetChipFrame(chip),label:chipLabel(chip).textContent};
+    }):[];
+    const animated=document.startViewTransition&&!motion.matches;
+    const field=label==='rename'?'name':label==='category change'?'cat':null;
+    const oldValues=field&&animated?new Map(before.records.map(r=>[r.id,r[field]])):null;
+    const editor=options.closeEditor&&animated?win.querySelector('.editor-frame:not([inert])'):null;
+    const following=[];
+    for(let el=editor?.nextElementSibling;el;el=el.nextElementSibling){
+      if(el.dataset.id)following.push(el.dataset.id);
+    }
     closeMenu(false);edit=null;clearFeedback();
-    if(!options.history){undoStack.push({label,snap});if(undoStack.length>50)undoStack.shift();redoStack.length=0}
+    if(animated)options.restoreName?.();
+    if(editor){
+      freezeEditorHeight(editor);
+      editor.dataset.motionEffect='editor';
+      markEditorNeighbors(following);
+    }
     const msg=change();m.gap=null;
+    if(!options.history){
+      undoStack.push({label,name:options.historyName??msg?.name,snap});
+      if(undoStack.length>50)undoStack.shift();redoStack.length=0;
+    }
     const after=derive(m),oldRun=before.records.find(r=>r.live),newRun=m.running;
+    if(m.iso===reviewDate)for(const k of categories){
+      if(after.stats[k].met)accountedTargets.add(k);
+      else if(before.stats[k].met)accountedTargets.delete(k);
+    }
+    const changedID=oldValues&&after.records.find(r=>oldValues.has(r.id)&&oldValues.get(r.id)!==r[field])?.id;
+    markChangedSurfaces(changedID,field);
     const oldID=options.from||oldRun?.id,newID=options.to||newRun?.id;
     const bridgeKey=newID||oldID;
     if(oldID!==newID||options.from)transitionNames(before,{id:oldID||newID,key:bridgeKey});
@@ -739,11 +960,17 @@ main{max-width:1196px}
       if(ticket!==generation)return;
       render();
       if(oldID!==newID||options.from)transitionNames(after,{id:newID||oldID,key:bridgeKey});
+      markEditorNeighbors(following);
+      markChangedSurfaces(changedID,field);
       let target=options.focus?.();
       if(target){target.focus({preventScroll:true})}
       const id=options.mark||msg?.id,land=row(id);
       if(land){land.classList.add('tint');setTimeout(()=>land.classList.remove('tint'),1500)}
-      for(const k of categories)roll(win.querySelector(`[data-total="${k}"]`),duration(before.stats[k].total),duration(after.stats[k].total));
+      categories.forEach((k,i)=>{
+        const chip=chipFor(k),from=chipFrames[i];
+        if(chip&&from&&chipLabel(chip).textContent!==from.label)animateTargetChip(chip,from);
+        else roll(win.querySelector(`[data-total="${k}"]`),duration(before.stats[k].total),duration(after.stats[k].total));
+      });
       roll(win.querySelector('[data-coverage]'),String(before.coverage),String(after.coverage));
       for(const r of after.segments){
         const prior=before.segments.find(p=>p.s===r.s);
@@ -751,16 +978,22 @@ main{max-width:1196px}
         if(seg&&prior&&prior.gap!==r.gap){seg.classList.add(r.gap?'delete-wipe':'ribbon-wipe');if(r.gap)seg.style.setProperty('--accent','var(--'+prior.cat+')')}
       }
     };
-    const finish=()=>{if(ticket===generation){activeTransition=null;celebrate(before,after);showFeedback(msg,swap)}};
-    if(document.startViewTransition&&!motion.matches){
-      const tr=document.startViewTransition(paint);activeTransition=tr;tr.finished.then(finish,finish);
+    const finish=()=>{
+      if(ticket!==generation)return;
+      activeTransition=null;
+      clearMotionEffects();
+      celebrate(before,after);showFeedback(msg,swap);
+    };
+    if(animated){
+      fadingMenu?.classList.add('menu-snapshot');
+      const tr=document.startViewTransition(paint);activeTransition=tr;fadeMenuSnapshot(tr);tr.finished.then(finish,finish);
     }else{paint();finish()}
   }
   function travel(redo){
     const from=redo?redoStack:undoStack,to=redo?undoStack:redoStack,last=from.pop();if(!last)return;
-    to.push({label:last.label,snap:snapshot(modelFor(last.snap.model.iso))});
+    to.push({...last,snap:snapshot(modelFor(last.snap.model.iso))});
     const focused=win.querySelector(':focus')?.closest('[data-id]')?.dataset.id;
-    mutate(last.label,()=>{restore(last.snap);return {title:(redo?'Redid ':'Undid ')+last.label,redo:!redo,keep:!!pending}},
+    mutate(last.label,()=>{restore(last.snap);return {title:(redo?'Redid ':'Undid ')+last.label,name:last.name,redo:!redo,history:true}},
       {history:true,focus:()=>row(focused)||win.querySelector('.compose.running [data-action=stop]')||win.querySelector('.entries>[tabindex="0"]')});
   }
   const savedMsg=r=>({title:'Saved',name:r.name,cat:r.cat,metric:'+'+duration(r.e-r.s),id:r.id});
@@ -772,7 +1005,7 @@ main{max-width:1196px}
       if(discard){m.draft=r.name;return {title:'Discarded',name:r.name,cat:r.cat}}
       if(length<60){m.draft=r.name;if(length<3)return null;pending=r;return {title:'Not saved',name:'under a minute',keep:true}}
       m.entries.push(r);m.draft='';return savedMsg(r);
-    },{focus:()=>row(r.id)||$('#draft')});
+    },{historyName:r.name,focus:()=>row(r.id)||$('#draft')});
   }
   function start(name,cat,source){
     const id='new'+(++serial),at=now(m),previous=m.running;
@@ -780,37 +1013,109 @@ main{max-width:1196px}
       if(previous&&at>previous.s)m.entries.push({...previous,e:at});
       pending=null;m.base=at;m.epoch=Date.now();m.running={id,s:at,name,cat};m.cat=cat;m.draft='';
       return source?{title:previous?'Switched to':'Continued',name,cat}:null;
-    },{from:source?.id,to:id,focus:()=>win.querySelector('[data-action=stop]')});
+    },{historyName:name,from:source?.id,to:id,focus:()=>win.querySelector('[data-action=stop]')});
   }
   function keep(){
     if(!pending)return;
     const r=pending;
     mutate('keep',()=>{m.entries.push(r);m.draft='';pending=null;return savedMsg(r)},{focus:()=>row(r.id)});
   }
-  function cancelEditor(focus=true){
+  function freezeEditorHeight(frame){
+    const height=frame.getBoundingClientRect().height;
+    for(const animation of frame.getAnimations())animation.cancel();
+    frame.style.height=height+'px';
+    frame.firstElementChild.style.overflow='clip';
+    return height;
+  }
+  function temporaryRowLayout(el){
+    const style=getComputedStyle(el);
+    return {height:el.getBoundingClientRect().height+'px',minHeight:style.minHeight,
+      paddingBlockStart:style.paddingBlockStart,paddingBlockEnd:style.paddingBlockEnd,marginBottom:style.marginBottom};
+  }
+  const collapsedRowLayout={height:'0px',minHeight:'0px',paddingBlockStart:'0px',paddingBlockEnd:'0px',marginBottom:'0px'};
+  function revealEditor(field,select=false,temporary=null){
+    const frame=field.closest('.editor-frame'),clip=frame.firstElementChild;
+    if(!motion.matches){
+      clip.style.overflow='clip';
+      const timing={duration:220*scale,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'};
+      const expand=frame.animate([{gridTemplateRows:'0fr'},{gridTemplateRows:'1fr'}],timing);
+      expand.onfinish=()=>{clip.style.overflow=''};
+      if(temporary){
+        temporary.style.overflow='clip';
+        const reveal=temporary.animate([collapsedRowLayout,temporaryRowLayout(temporary)],timing);
+        reveal.onfinish=()=>{temporary.style.overflow=''};
+      }
+      for(const content of field.form.children){
+        content.animate([{opacity:0},{opacity:1}],{duration:120*scale,easing:'ease-out',fill:'backwards'});
+      }
+    }
+    field.focus();
+    if(select)field.select();
+  }
+  function cancelEditor(focus=true,animate=true){
     if(!edit&&!m.gap)return;
-    const id=edit?.id||m.gap.id;edit=null;m.gap=null;render();
-    if(focus)(row(id)||interval(id))?.focus({preventScroll:true});
+    const gap=m.gap,id=edit?.id||gap.id;
+    const frame=animate&&!motion.matches?win.querySelector('.editor-frame:not([inert])'):null;
+    edit=null;m.gap=null;
+    if(!frame){
+      render();
+      if(focus)(row(id)||interval(id))?.focus({preventScroll:true});
+      return;
+    }
+    const trigger=row(id),temporary=gap&&route.scope==='today'&&gap.e-gap.s<300?trigger:null;
+    if(gap)trigger?.setAttribute('aria-expanded','false');
+    if(temporary?.tabIndex===0){
+      const rows=[...temporary.parentElement.children].filter(el=>el!==temporary&&el.matches('[id^="row-"]:not([inert])'));
+      const next=rows.find(el=>el.matches('.gap-row'))||rows[0];
+      if(next)next.tabIndex=0;
+      preferredRow=next?.dataset.id||null;
+      temporary.tabIndex=-1;
+    }
+    win.querySelector('.ghost')?.remove();
+    if(focus)(temporary?interval(id):trigger||interval(id))?.focus({preventScroll:true});
+    frame.inert=true;
+    frame.setAttribute('aria-hidden','true');
+    const height=freezeEditorHeight(frame),timing={duration:120*scale,easing:'ease-out',fill:'forwards'};
+    const collapse=frame.animate([{height:height+'px'},{height:'0px'}],timing);
+    if(temporary){
+      const layout=temporaryRowLayout(temporary);
+      for(const animation of temporary.getAnimations())animation.cancel();
+      temporary.inert=true;
+      temporary.style.overflow='clip';
+      temporary.animate([layout,collapsedRowLayout],timing);
+    }
+    collapse.onfinish=()=>{
+      frame.remove();
+      temporary?.remove();
+    };
   }
   function openGap(id){
     const r=record(id);if(!r?.gap)return;
-    edit=null;m.gap=r;m.gapCat='learn';m.gapName='';render();$('#gapName').focus();
+    if(m.gap?.id===id){$('#gapName').focus();return}
+    const temporary=route.scope==='today'&&!row(id);
+    edit=null;m.gap=r;m.gapCat='learn';m.gapName='';render();
+    revealEditor($('#gapName'),false,temporary?row(id):null);
   }
   function rename(id,card=false){
     const r=entry(id);if(!r)return;
-    if(edit||m.gap)cancelEditor(false);
+    if(edit||m.gap)cancelEditor(false,false);
     const label=card&&m.running?.id===id?win.querySelector('.run-title'):row(id)?.querySelector('.entry-name');
     if(!label)return;
     const input=document.createElement('input');input.className='rename';input.maxLength=100;input.value=r.name;
     input.setAttribute('aria-label','Session name');input.autocomplete='off';
     if(label.matches('button')){input.classList.add('name');label.replaceWith(input)}else label.replaceChildren(input);
-    edit={type:'rename',id,card};input.focus();input.select();
+    edit={type:'rename',id,card,label};input.focus();input.select();
   }
   function commitRename(input){
     if(edit?.type!=='rename')return;
-    const {id,card}=edit,r=entry(id),name=input.value.trim(),focus=()=>card?win.querySelector('.run-title'):row(id);
-    if(!name||name===r.name){cancelEditor();return}
-    mutate('rename',()=>{r.name=name;return {title:'Renamed',name,cat:r.cat,id}},{focus});
+    const {id,card,label}=edit,r=entry(id),name=input.value.trim(),oldName=r.name;
+    const focus=()=>card?win.querySelector('.run-title'):row(id);
+    if(!name||name===oldName){cancelEditor();return}
+    const restoreName=()=>{
+      if(card)input.replaceWith(label);
+      else label.textContent=oldName;
+    };
+    mutate('rename',()=>{r.name=name;return {title:'Renamed',name,cat:r.cat,id}},{focus,restoreName});
   }
   function neighbors(r){
     const records=derive(m).records.filter(x=>x.id!==r.id);
@@ -832,7 +1137,7 @@ main{max-width:1196px}
       {focus:()=>row(r.id)});
   }
   function openTimes(id){
-    if(edit||m.gap)cancelEditor(false);
+    if(edit||m.gap)cancelEditor(false,false);
     const r=record(id),{prev,next}=neighbors(r);
     const min=prev?.e??0,max=next?.s??(m.iso===reviewDate?now(m):86400-60);
     edit={type:'times',id,live:r.live,s:r.s,e:r.e,min,max,lo:Math.max(0,r.s-3600),hi:Math.min(86400,r.e+3600),original:r};
@@ -842,14 +1147,14 @@ main{max-width:1196px}
       return `<i class="neighbor ${n.cat}" style="left:${local(start)};width:${pct((end-start)/(edit.hi-edit.lo))}"></i>`;
     }).join('');
     const sides=r.live?['s']:['s','e'];
-    row(id).insertAdjacentHTML('afterend',`<form novalidate class="editor ${r.cat}" id="timeForm" aria-label="Adjust times">
+    row(id).insertAdjacentHTML('afterend',editorFrame(`<form novalidate class="editor ${r.cat}" id="timeForm" aria-label="Adjust times">
       <div class="rowheading"><strong>${r.live?'Adjust start time':'Adjust times'}</strong><output class="readout"></output></div>
       <div class="scrub hatched">${blocks}<i class="block"></i>${sides.map(k=>`<button type="button" role="slider" class="handle" data-side="${k}" aria-label="${k==='s'?'Start':'End'} handle"></button>`).join('')}</div>
       <div class="scrub-scale"><span>${time(edit.lo)}</span><span>${time(edit.hi)}</span></div>
       <div class="time-fields">${sides.map(k=>`<label>${k==='s'?'Start':'End'}<input id="time-${k}" data-time="${k}" type="text" role="spinbutton" maxlength="5" autocomplete="off" aria-label="${k==='s'?'Start':'End'} time"></label>`).join('')}
-      <div class="end-actions"><button type="button" class="plain" data-action="cancel">Cancel</button><button type="submit" class="cmd primary ${r.cat}">Save</button></div></div></form>`);
+      <div class="end-actions"><button type="button" class="plain" data-action="cancel">Cancel</button><button type="submit" class="cmd primary ${r.cat}">Save</button></div></div></form>`));
     win.querySelector('.ribbon')?.insertAdjacentHTML('beforeend','<i class="ghost"></i>');
-    syncTimes();$('#time-s').focus();$('#time-s').select();
+    syncTimes();revealEditor($('#time-s'),true);
   }
   function bounds(k){
     return k==='s'?[edit.min,edit.e-60]:[edit.s+60,edit.max];
@@ -887,17 +1192,50 @@ main{max-width:1196px}
     if(t.s===r.s&&(t.live||t.e===r.e)){cancelEditor();return}
     const diff=(t.e-t.s)-(t.original.e-t.original.s);
     mutate('time change',()=>{r.s=t.s;if(!t.live)r.e=t.e;
-      return {title:'Times changed',name:r.name,cat:r.cat,id:r.id,metric:(diff<0?'−':'+')+duration(Math.abs(diff))}},{focus:()=>row(r.id)});
+      return {title:'Times changed',name:r.name,cat:r.cat,id:r.id,metric:(diff<0?'−':'+')+duration(Math.abs(diff))}},{closeEditor:true,focus:()=>row(r.id)});
   }
-  function closeMenu(restore=true){
+  let fadingMenu=null;
+  function fadeMenuSnapshot(transition){
+    const el=fadingMenu;
+    if(!el)return;
+    const fade=el.getAnimations().find(animation=>animation.id==='menu-dismiss');
+    if(!fade)return;
+    transition.ready.then(()=>{
+      if(el!==fadingMenu||!el.isConnected)return;
+      // The browser puts the captured backdrop filter on the transition group.
+      // Fade that whole layer on the same clock as the live menu.
+      const group=document.documentElement.animate([{opacity:1},{opacity:0}],{
+        pseudoElement:'::view-transition-group(dismissing-menu)',
+        duration:fade.effect.getTiming().duration,easing:'ease-out',fill:'both'
+      });
+      group.startTime=fade.startTime;
+      fade.pause();
+      fade.currentTime=0;
+      group.finished.then(()=>fade.finish(),()=>fade.finish());
+      transition.finished.then(()=>group.cancel());
+    },()=>{});
+  }
+  function closeMenu(restore=true,replace=false){
     if(!menu)return;
-    const target=menuReturn;menu.remove();menu=null;menuReturn=null;
+    const el=menu,target=menuReturn;menu=null;menuReturn=null;
     target?.classList.remove('menu-target');
     if(restore&&target?.isConnected)target.focus({preventScroll:true});
+    if(replace){el.remove();return}
+    el.inert=true;
+    el.setAttribute('aria-hidden','true');
+    fadingMenu=el;
+    const fade=el.animate([{opacity:1},{opacity:0}],{id:'menu-dismiss',duration:motion.matches?80:80*scale,easing:'ease-out',fill:'forwards'});
+    fade.startTime=document.timeline.currentTime;
+    fade.finished.then(()=>{
+      el.remove();
+      if(fadingMenu===el)fadingMenu=null;
+    });
   }
   function openMenu(target,x,y){
     const r=record(target.dataset.id);if(!r)return;
-    closeMenu(false);const items=[];
+    closeMenu(false,true);
+    fadingMenu?.remove();fadingMenu=null;
+    const items=[];
     const add=(label,action,hint='',cat=null,disabled=false)=>items.push({label,action,hint,cat,disabled});
     if(r.gap){
       const {prev,next}=neighbors(r);add('Fill gap…','gap','↵');
@@ -905,7 +1243,7 @@ main{max-width:1196px}
       add(next?'Start “'+next.name+'” at '+time(r.s):'Start next session earlier','next','',null,!next);
     }else{
       add('Rename…','rename','↵');categories.forEach((k,i)=>add(names[k],k,'⌘'+(i+1),k));
-      add(r.live?'Adjust start time…':'Adjust times…','times');add(r.live?'Stop':m.running?'Switch to this':'Continue',r.live?'stop':'continue',r.live?'⌘.':'');
+      add(r.live?'Adjust start time…':'Adjust times…','times');add(r.live?'Stop':modelFor(reviewDate).running?'Switch to this':'Continue',r.live?'stop':'continue',r.live?'⌘.':'');
       items.push(null);add(r.live?'Discard':'Delete','delete','⌫');
     }
     const el=document.createElement('div');menu=el;menuReturn=target;target.classList.add('menu-target');target.focus({preventScroll:true});
@@ -957,7 +1295,7 @@ main{max-width:1196px}
     if(m.gap){
       const g=record(m.gap.id);if(!g?.gap)return;
       const r={id:'new'+(++serial),s:g.s,e:g.e,name:name||untitled,cat:m.gapCat};
-      mutate('gap fill',()=>{m.entries.push(r);return savedMsg(r)},{focus:()=>row(r.id)});
+      mutate('gap fill',()=>{m.entries.push(r);return savedMsg(r)},{closeEditor:true,focus:()=>row(r.id)});
     }
   });
   let suppressClick=false;
@@ -1072,12 +1410,9 @@ main{max-width:1196px}
   $('#naming').addEventListener('change',updateNaming);
   function dayStats(iso){
     const model=modelFor(iso), d=derive(model), goal=targetsFor(iso);
-    const first=d.records[0]?.s,last=d.records.at(-1)?.e;
-    const length=last===undefined?0:last-first;
     const label=weekdays[weekday(iso)]+' '+Number(iso.slice(-2));
-    return {...d,iso,goal,label,first,last,length,untracked:length-d.total,
-      coverage:length?Math.round(d.total/length*100):0,
-      gaps:d.segments.filter(r=>r.gap&&r.s>=first&&r.e<=last),
+    return {...d,iso,goal,label,untracked:d.missing,
+      gaps:d.segments.filter(r=>r.gap),
       metCount:goal?categories.filter(k=>d.stats[k].met).length:null};
   }
   function weekStats(start){
@@ -1092,7 +1427,7 @@ main{max-width:1196px}
       }
       totals[k]=historical?historical[i]*60:total;
     }
-    const work=dates.filter(d=>d.goal&&d.length), length=work.reduce((n,d)=>n+d.length,0);
+    const work=dates.filter(d=>d.goal&&d.records.length&&d.length), length=work.reduce((n,d)=>n+d.length,0);
     const untracked=work.reduce((n,d)=>n+d.untracked,0);
     const workdays=dates.filter(d=>d.goal);
     const complete=workdays.filter(d=>d.iso<reviewDate||d.iso===reviewDate&&d.at>=day.end);
@@ -1100,7 +1435,7 @@ main{max-width:1196px}
     const targetDays=complete.length+(inProgress?position(inProgress.at):0);
     const met=historical?historical[2]:complete.filter(d=>d.metCount===2).length;
     return {start,dates,totals,reached,historical,met,inProgress,targetDays,metCountText:met+' of '+complete.length,
-      length,untracked,coverage:length?Math.round(100*(length-untracked)/length):0,recorded:work.length};
+      length,untracked,coverage:coveragePercent(length-untracked,length),recorded:work.length};
   }
   const delta=value=>(value>0?'+':value<0?'−':'±')+duration(Math.abs(Math.round(value/60)*60));
   const metMark=d=>d.goal?`<i class="dm" data-met="${d.metCount}" aria-label="${d.metCount} of 2 targets met"></i>`:'<span class="secondary">Rest</span>';
@@ -1127,21 +1462,30 @@ main{max-width:1196px}
     }).join('');
     return `<div class="bar ${k}">${bars}${goal?`<span class="notch" style="left:${pct(goal/scale)}"></span>`:''}</div>`;
   }
+  function coverageNote(stats,isDay){
+    if(stats.historical)return 'Daily spans unavailable';
+    if(isDay&&stats.iso===reviewDate&&!stats.records.length&&stats.at<=day.start)return 'Starts '+time(day.start);
+    if(stats.coverage===null)return 'No tracked span';
+    return duration(stats.untracked)+' untracked'+(isDay?' · '+time(stats.first)+'–'+time(stats.last):' across '+stats.recorded+' days');
+  }
+  function summaryTarget(k,w,d){
+    if(d)return d.goal?d.stats[k]:{pace:'No target'};
+    const goal=targets[k]*5,total=w.totals[k];
+    if(total>=goal)return {...attainedStatus(total-goal,w.reached[k]),good:true};
+    return {pace:duration(Math.max(60,goal-total))+' to go'};
+  }
   function summary(w,d){
     const cats=categories.map(k=>{
       const total=d?d.stats[k].total:w.totals[k],goal=d?d.goal?.[k]:targets[k]*5;
       const parts=d?d.stats[k].parts.map(r=>r.e-r.s):w.historical?[total]:w.dates.map(v=>v.stats[k].total);
-      const met=goal&&total>=goal;
-      const chip=d?(!goal?'No target':met?'✓ Met '+time(d.stats[k].metAt):d.stats[k].pace)
-        :met?'✓ Met'+(w.reached[k]?' '+w.reached[k]:''):duration(goal-total)+' to go';
-      return `<div class="stat ${k}"><div class="label">${category(k)}</div><div class="big">${duration(total)}${goal?`<small>of ${duration(goal)}</small>`:''}</div>${summaryBar(k,total,goal,parts)}<span class="chip ${met||d?.goal&&d.stats[k].good?'good':''}">${chip}</span></div>`;
+      return `<div class="stat ${k}"><div class="label">${category(k)}</div><div class="big"><span data-summary-total="${k}">${duration(total)}</span>${goal?`<small>of ${duration(goal)}</small>`:''}</div>${summaryBar(k,total,goal,parts)}${targetChip(k,summaryTarget(k,w,d))}</div>`;
     }).join('');
     const marks=w&&!w.historical?`<div class="marks">${w.dates.map(v=>`<div class="mk ${v.iso===reviewDate?'today':''}" title="${esc(dayFinding(v))}"><i ${v.goal?'data-met="'+v.metCount+'"':'class="restday"'}></i>${v.label[0]}</div>`).join('')}</div>`:'';
     const extra=d?`<div class="stat"><div class="label">Sessions</div><div class="big">${d.records.length}<small>sessions</small></div><p class="note">Longest ${duration(Math.max(0,...d.records.map(r=>r.e-r.s)))} · ${d.records.filter((r,i,a)=>i&&r.cat!==a[i-1].cat).length} switches</p></div>`:
       `<div class="stat"><div class="label">Both targets met</div><div class="big">${w.metCountText}<small>${w.inProgress?'· '+weekdays[weekday(w.inProgress.iso)]+' in progress':'workdays'}</small></div>${marks}</div>`;
-    const coverage=d||w, detail=w?.historical?'Daily spans unavailable':!coverage.length?'No tracked span':duration(coverage.untracked)+' untracked'+(d?' · '+time(d.first)+'–'+time(d.last):' across '+w.recorded+' days');
-    const coverageValue=w?.historical?'Not recorded':(coverage.length?coverage.coverage+'%':'—')+'<small>accounted for</small>';
-    return `<div class="summary">${cats}${extra}<div class="stat"><div class="label">Coverage</div><div class="big">${coverageValue}</div><p class="note">${detail}</p></div></div>`;
+    const coverage=d||w;
+    const coverageValue=w?.historical?'Not recorded':(coverage.coverage===null?'—':coverage.coverage+'%');
+    return `<div class="summary">${cats}${extra}<div class="stat"><div class="label">Coverage</div><div class="big"><span data-progress-coverage>${coverageValue}</span>${w?.historical?'':'<small>accounted for</small>'}</div><p class="note" data-coverage-note>${coverageNote(coverage,!!d)}</p></div></div>`;
   }
   function hours(dates){
     const records=dates.flatMap(d=>d.records);
@@ -1184,7 +1528,7 @@ main{max-width:1196px}
     }).join('');
     const rows=categories.map(k=>`${category(k)}<div class="lane">${d.gaps.map(r=>`<i class="gapin hatch" style="${place(r)}"></i>`).join('')}${d.stats[k].parts.map(r=>`<button class="seg2 ${k}" ${mark(r)} style="${place(r)}"><span class="seg2-label">${esc(r.name)}</span></button>`).join('')}${d.goal&&d.stats[k].met?`<i class="vmet" style="left:${pct(x(d.stats[k].metAt))}"></i>`:''}</div>`).join('');
     const axis=ticks(lo,hi,7200).map(t=>`<span style="left:${pct(x(t))}">${time(t)}</span>`).join('');
-    const graphic=`<div class="lanes" role="toolbar" aria-label="Day sessions" aria-describedby="session-mark-keys"><span></span><div class="metrow" role="img" aria-label="${esc(dayFinding(d))}">${labels}</div>${rows}<span></span><div class="xaxis">${axis}</div></div>`;
+    const graphic=`<div class="lanes" role="toolbar" aria-label="Day sessions" aria-describedby="progress-mark-keys"><span></span><div class="metrow" role="img" aria-label="${esc(dayFinding(d))}">${labels}</div>${rows}<span></span><div class="xaxis">${axis}</div></div>`;
     return chart('lanes','Timeline',dayFinding(d),graphic,sessionHead,sessionData(d),legend(false,true));
   }
   const line=(x1,y1,x2,y2,stroke='var(--grid)',extra='')=>`<line ${extra} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}"/>`;
@@ -1275,7 +1619,7 @@ main{max-width:1196px}
       g+=line(left,top,left,y(0),'var(--ink2)','id="crosshair" visibility="hidden" pointer-events="none"');
     }
     if(!mini){
-      g=`<g role="img" aria-label="${esc(dayFinding(d))}">${g}</g><g role="toolbar" aria-label="Day sessions" aria-describedby="session-mark-keys">`;
+      g=`<g role="img" aria-label="${esc(dayFinding(d))}">${g}</g><g role="toolbar" aria-label="Day sessions" aria-describedby="progress-mark-keys">`;
       for(const [i,k] of categories.entries()){
         const strip=y(0)+34+i*22;
         g+=label(left-8,strip+11,names[k],'end')+`<rect x="${left}" y="${strip}" width="${W-left-right}" height="14" rx="3" fill="var(--off)"/>`;
@@ -1290,7 +1634,7 @@ main{max-width:1196px}
     return svg(W,H,dayFinding(d),g,mini?'':`data-burn="${d.iso}" data-low="${lo}" data-high="${hi}" data-left="${left}" data-right="${W-right}"`,mini?'img':'group');
   }
   function dayCurve(d,W){
-    const points=[...new Set(d.records.flatMap(r=>[r.s,r.e]))].sort((a,b)=>a-b);
+    const points=[...new Set([d.first,...d.records.flatMap(r=>[r.s,r.e]),d.last])].sort((a,b)=>a-b);
     const rows=points.map(t=>{
       const values=categories.map(k=>{
         const total=cumulative(d,k,t);
@@ -1416,17 +1760,23 @@ main{max-width:1196px}
     },100);
   });
   insightObserver.observe($('#insights'));
-  function renderInsights(){
+  function renderInsights(liveStats){
     frameRenderers.clear();
     clearChartTip();
-    const w=route.scope==='week'?weekStats(route.iso):null,d=w?null:dayStats(route.iso),a=$('#layout').value==='calendar';
+    const insights=$('#insights'),previousTotals=liveStats?[...insights.querySelectorAll('[data-chip],[data-summary-total]')]:[];
+    const w=route.scope==='week'?(liveStats||weekStats(route.iso)):null,d=w?null:(liveStats||dayStats(route.iso)),a=$('#layout').value==='calendar';
     let body='';
     if(w){
       const trendFrame=()=>chartFrame('trend',width=>trend(w,width));
       body=w.historical?'<p class="secondary">Only weekly totals were recorded for this week.</p>'+trendFrame():
         a?calendar(w):chartFrame('balance',width=>balancePlot(w,width))+cards(w)+'<div class="two">'+trendFrame()+activities(w)+'</div>';
     }else body=d.records.length?(a?lanes(d):chartFrame('burn',width=>dayCurve(d,width))):'<p class="secondary">No sessions</p>';
-    $('#insights').innerHTML=summary(w,d)+body;
+    insights.innerHTML=summary(w,d)+body;
+    // Retain the live elements when the minute also refreshes the charts.
+    for(const el of previousTotals){
+      const attr=el.hasAttribute('data-chip')?'data-chip':'data-summary-total';
+      insights.querySelector(`[${attr}="${el.getAttribute(attr)}"]`).replaceWith(el);
+    }
     fitChartFrames();
     $('#sessions').hidden=!!w;
     $('#sessions').innerHTML=d?sessions(d):'';
@@ -1588,11 +1938,23 @@ main{max-width:1196px}
   function restart(){
     activeTransition?.skipTransition(); generation++;
     closeMenu(false);edit=null;pending=null;clearFeedback();undoStack.length=redoStack.length=0;
+    accountedTargets.clear();
     resetDays();m=modelFor(route.scope==='day'?route.iso:reviewDate);expanded=false;tables.clear();lastMinute=-1;preferredRow=preferredInterval=null;
     show();
   }
   controls.appearance.addEventListener('change',theme);
   clockPref.addEventListener('change',theme);controls.clock.addEventListener('change',restart);$('#restart').addEventListener('click',restart);
+  function stopChipMotion(){
+    for(const k of categories)cancelTargetChipMotion(chipFor(k));
+  }
+  function refreshVisibleTick(){
+    lastTargetTick=null;
+    if(document.hidden)stopChipMotion();
+    else tick();
+  }
+  motion.addEventListener('change',()=>{if(motion.matches)stopChipMotion()});
+  document.addEventListener('visibilitychange',refreshVisibleTick);
+  window.addEventListener('pageshow',refreshVisibleTick);
   if(route.scope==='week'&&monday(selectedDay)!==route.iso)selectedDay=route.iso;
   show();setInterval(tick,1000);
 })();
