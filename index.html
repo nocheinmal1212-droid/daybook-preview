@@ -410,7 +410,7 @@ main{max-width:1196px}
 .settings-sheet-actions .push{margin-left:auto}
 .settings-sheet .running-name{max-width:min(240px,100%);display:inline-block;vertical-align:bottom;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #settings-window>.transfer-sheet{position:absolute;top:52px;left:50%;z-index:6;width:min(440px,calc(100% - 16px))}
-.settings-sheet .settings-exported{color:var(--ink2);font-size:12px;min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+.settings-sheet .settings-exported{color:var(--ink2);font-size:12px;min-width:0;flex:1 1 auto;max-width:100%}
 .settings-empty .settings-caption{margin-bottom:6px}
 .week-empty-plot{position:relative;min-height:120px}
 .week-empty-note{position:absolute;left:0;right:0;top:50%;translate:0 -50%;text-align:center;color:var(--ink2);font-size:12px;line-height:16px;pointer-events:none}
@@ -474,6 +474,17 @@ main{max-width:1196px}
 #dh05-clock-tip{z-index:8}
 .dh05-work-snapshot{position:absolute;pointer-events:none;background:var(--bg);overflow:hidden;z-index:4}
 </style>
+
+<style id="journal-filename-styles">
+.journal-iso-date{white-space:nowrap}
+.journal-file-word{display:inline-block;max-inline-size:100%;white-space:nowrap}
+.journal-file-stem,.journal-file-ending{display:inline-block;vertical-align:bottom;white-space:nowrap}
+.journal-file-stem{max-inline-size:calc(100% - var(--journal-ending-width,0px));overflow:hidden;text-overflow:ellipsis}
+.transfer-exported,.journal-sheet-result-copy{min-inline-size:0;max-inline-size:100%}
+.notice-name.journal-file-slot{min-inline-size:0}
+.notice-name.journal-file-slot>.journal-file-word{vertical-align:baseline}
+</style>
+
 </head><body><main>
 <header class="review-head"><div class="brand"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="currentColor"/><g fill="none" stroke="var(--desk)" stroke-width="1.5" stroke-linejoin="round"><path d="M8 6.5h12v15H8zM11 6.5v15M13.5 11h4M13.5 14h4"/></g></svg><span>Daybook</span><span class="brand-divider">/</span><span class="review-title">Instrument · Progress review</span></div></header>
 <nav class="reviewbar" aria-label="Review controls">
@@ -1097,7 +1108,7 @@ main{max-width:1196px}
     if(canPopover&&ticker&&hudHost.matches(':popover-open'))hudHost.hidePopover();
     host.innerHTML=`<div class="notice ${ticker?'ticker':'hud'} ${swap?'swap':''} ${msg.cat||''} ${msg.keep?'pending':''}">
       ${msg.keep||msg.noCheck?'':'<span aria-hidden="true">✓</span>'}<strong>${esc(msg.title)}</strong>
-      ${msg.name?`<span class="notice-name${msg.name===untitled?' secondary':''}" title="${esc(msg.name)}">${esc(msg.name)}</span>`:''}
+      ${msg.name?`<span class="notice-name${msg.name===untitled?' secondary':''}${msg.fileNameLabel?' journal-file-slot':''}" title="${esc(msg.name)}">${msg.fileNameLabel?journalFileName(msg.name,{singleLine:true}):journalText(msg.name)}</span>`:''}
       ${msg.metric?`<span class="notice-metric">${msg.cat?glyph(msg.cat):''}${esc(msg.metric)}${ticker&&msg.cat?' '+names[msg.cat]:''}</span>`:''}
       ${msg.action===false?'':`<button class="notice-action" type="button" ${msg.gapDraft?`aria-label="${esc(msg.actionLabel)}" title="${esc(msg.actionLabel)}"`:''} data-action="${msg.actionCommand??(msg.keep?'keep':msg.redo?'redo':'undo')}">${esc(msg.actionLabel??(msg.keep?'Keep':msg.redo?'Redo ⇧⌘Z':'Undo ⌘Z'))}</button>`}<i class="hair" aria-hidden="true"></i></div>`;
     if(!ticker){
@@ -1947,7 +1958,7 @@ main{max-width:1196px}
     return chart('lanes','Timeline',dayFinding(d),graphic,sessionHead,sessionData(d),legend(false,true));
   }
   const line=(x1,y1,x2,y2,stroke='var(--grid)',extra='')=>`<line ${extra} x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}"/>`;
-  const label=(x,y,value,anchor='middle',cls='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${esc(value)}</text>`;
+  const label=(x,y,value,anchor='middle',cls='',attributes='')=>`<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}" ${attributes}>${esc(value)}</text>`;
   const svg=(width,height,finding,content,attr='',role='img')=>`<svg class="plot-svg" viewBox="0 0 ${width} ${height}" role="${role}" aria-label="${esc(finding)}" ${attr}>${content}</svg>`;
   const partial=d=>!!d.goal&&d.iso===reviewDate&&d.at<d.temporalWorkday.end;
   const balance=(d,k)=>d.stats[k].total-d.goal[k]*(partial(d)?position(d.at,d.temporalWorkday):1);
@@ -1965,7 +1976,7 @@ main{max-width:1196px}
       const cx=left+(i+.5)*band;
       const dayLabel=W<640?d.label[0]:d.label;
       let bars=label(cx,H-6,dayLabel+(partial(d)?' · so far':''),'middle',d.iso===reviewDate?'lbl':'');
-      if(!empty&&!d.goal)bars+=label(cx,y(0)-9,d.before?'':d.firstDay?'First day':'No target');
+      if(!empty&&!d.goal)bars+=d.before?'':label(cx,y(0)-9,d.firstDay?'First day':'No target','middle','','data-repeat-column="'+i+'"');
       else if(!empty) for(const [j,k] of categories.entries()){
         const value=balance(d,k),v=value/60,h=Math.abs(y(v)-y(0)),x=cx+(j?2:-18),r=Math.min(4,h/2),sign=v>=0?1:-1;
         const tip=d.label+' · '+names[k]+' '+duration(d.stats[k].total)+' of '+duration(d.goal[k])+' · '+delta(value)+(partial(d)?' against pace so far':'');
@@ -2004,14 +2015,14 @@ main{max-width:1196px}
       if(d.gaps.length){
         const widest=d.gaps.reduce((a,b)=>a.e-a.s>b.e-b.s?a:b);
         const center=clamp((x(widest.s)+x(widest.e))/2,left+50,W-right-50);
-        const nearNow=d.iso===reviewDate&&Math.abs(center-x(d.at))<50;
-        g+=label(nearNow?x(d.at)-6:center,top+12,duration(d.untracked)+' untracked',nearNow?'end':'middle');
+        const nowX=d.iso===reviewDate?x(d.at):null;
+        g+=label(center,top+12,duration(d.untracked)+' untracked','middle','','data-plot-left="'+left+'" data-plot-right="'+(W-right)+'"'+(nowX==null?'':' data-now-x="'+nowX+'"'));
       }
       for(const v of ticks(0,max,d.goal?25:1)){
         g+=line(left,y(v),W-right,y(v),v===100?'var(--rule)':'var(--grid)')+label(left-8,y(v)+4,v+(d.goal?'%':'h'),'end');
       }
       const stride=W<640?4*3600:2*3600;
-      for(const t of [...new Set([...ticks(lo,hi,stride),hi])])g+=label(x(t),y(0)+18,timeReviewLabel(d.iso,t,t===hi),t===lo?'start':t===hi?'end':'middle');
+      for(const t of [...new Set([...ticks(lo,hi,stride),hi])])g+=label(x(t),y(0)+18,timeReviewLabel(d.iso,t,t===hi),t===lo?'start':t===hi?'end':'middle','','data-axis-label');
     }else g+=line(left,y(d.goal?100:0),W-right,y(d.goal?100:0),'var(--rule)');
     if(d.goal)g+=line(x(d.temporalWorkday.start),y(0),x(d.temporalWorkday.end),y(100),'var(--ink2)','stroke-dasharray="4 4"');
     const labels=[];
@@ -2176,6 +2187,54 @@ main{max-width:1196px}
     frameRenderers.set(key,draw);
     return `<${tag} class="chart-frame" data-chart-frame="${key}"></${tag}>`;
   }
+  function chartLabelsOverlap(a,b,gap=0){
+    const first=a.getBoundingClientRect(),second=b.getBoundingClientRect();
+    return first.right+gap>second.left&&second.right+gap>first.left&&
+      first.bottom>second.top&&second.bottom>first.top;
+  }
+  function fitChartLabels(chart){
+    const gap=chart.querySelector('[data-plot-left]');
+    if(gap){
+      const left=Number(gap.dataset.plotLeft),right=Number(gap.dataset.plotRight);
+      const nowX=gap.hasAttribute('data-now-x')?Number(gap.dataset.nowX):null;
+      let box=gap.getBBox();
+      if(nowX!==null&&box.x<nowX+6&&box.x+box.width>nowX-6){
+        gap.setAttribute('text-anchor','end');gap.setAttribute('x',nowX-6);
+      }else if(box.x<left+4){
+        gap.setAttribute('text-anchor','start');gap.setAttribute('x',left+4);
+      }
+      box=gap.getBBox();
+      const overlaps=[...chart.querySelectorAll('text')].some(other=>other!==gap&&chartLabelsOverlap(gap,other,4));
+      if(box.x<left||box.x+box.width>right||overlaps)gap.remove();
+    }
+    const axis=[...chart.querySelectorAll('[data-axis-label]')];
+    if(axis.length>2){
+      const kept=[axis[0],axis.at(-1)];
+      // Keep both endpoints, then work in from the two ends.
+      for(let lo=1,hi=axis.length-2;lo<=hi;lo++,hi--){
+        for(const label of lo===hi?[axis[lo]]:[axis[lo],axis[hi]]){
+          if(kept.some(other=>chartLabelsOverlap(label,other,4)))label.remove();
+          else kept.push(label);
+        }
+      }
+    }
+    const repeats=[...chart.querySelectorAll('[data-repeat-column]')];
+    for(let i=0;i<repeats.length;i++){
+      const first=repeats[i];
+      let last=first;
+      while(repeats[i+1]?.textContent===first.textContent&&
+        +repeats[i+1].dataset.repeatColumn===+last.dataset.repeatColumn+1&&
+        chartLabelsOverlap(last,repeats[i+1],4)){
+        const next=repeats[++i];
+        if(last!==first)last.remove();
+        last=next;
+      }
+      if(last!==first){
+        first.setAttribute('x',(+first.getAttribute('x') + +last.getAttribute('x'))/2);
+        last.remove();
+      }
+    }
+  }
   function fitChartFrames(){
     const frames=Array.from(document.querySelectorAll('#insights [data-chart-frame]'),host=>({
       host,width:host.getBoundingClientRect().width
@@ -2185,6 +2244,7 @@ main{max-width:1196px}
       const interactive='button,[tabindex]';
       const index=host.contains(document.activeElement)?Array.from(host.querySelectorAll(interactive)).indexOf(document.activeElement):-1;
       host.innerHTML=frameRenderers.get(host.dataset.chartFrame)(width,host);
+      host.querySelectorAll('.plot-svg').forEach(fitChartLabels);
       host.drawnWidth=width;
       if(index!==-1)host.querySelectorAll(interactive)[index]?.focus({preventScroll:true});
     }
@@ -3227,7 +3287,7 @@ ZW Africa/Harare`;
     window.daybookTransfer?.exportFirst(filename=>{
       if(activeSettingsSheet?.element!==sheet||!button.isConnected)return;
       const exported=document.createElement('span');exported.className='settings-exported';
-      exported.textContent='✓ Exported to “'+filename+'”';button.replaceWith(exported);
+      exported.innerHTML=journalExportResult(filename);button.replaceWith(exported);
       if(!motion.matches)exported.animate([{opacity:0},{opacity:1}],{duration:120*scale,easing:'ease-out'});
       sheet.querySelector('#settings-fresh-cancel').focus({preventScroll:true});
     },button);
@@ -4179,6 +4239,40 @@ ZW Africa/Harare`;
 
   const transferCount=(n,word='session')=>n+' '+word+(n===1?'':'s');
   const transferLabel=iso=>dateLabel(iso,{weekday:'short',month:'short',day:'numeric'});
+
+  function journalText(value){
+    return String(value).split(/(\b\d{4}-\d{2}-\d{2}\b)/g).map((part,i)=>
+      i%2?'<span class="journal-iso-date">'+esc(part)+'</span>':esc(part)).join('');
+  }
+  let journalFileFitQueued=false;
+  function requestJournalFileFit(){
+    if(journalFileFitQueued)return;
+    journalFileFitQueued=true;
+    queueMicrotask(()=>{
+      journalFileFitQueued=false;
+      for(const ending of win.querySelectorAll('.journal-file-ending')){
+        const width=ending.getBoundingClientRect().width;
+        ending.parentElement.style.setProperty('--journal-ending-width',width+'px');
+      }
+    });
+  }
+  function journalFileName(value,{quoted=false,singleLine=false}={}){
+    const filename=String(value),prefix=quoted?'“':'',suffix=quoted?'”':'';
+    const words=singleLine?[filename]:filename.match(/\s+|\S+/g)||[''];
+    const first=words.findIndex(word=>/\S/.test(word)),last=words.findLastIndex(word=>/\S/.test(word));
+    // Keep the stem and suffix inline so text selection and assistive technology
+    // see the whole word as written, even when its stem is visually shortened.
+    requestJournalFileFit();
+    return words.map((word,i)=>{
+      if(/^\s+$/.test(word))return esc(word);
+      const start=i===first||first===-1?prefix:'',end=i===last||last===-1?suffix:'';
+      const extension=i===last?word.match(/\.daybook$/i)?.[0]||'':'';
+      const stem=extension?word.slice(0,-extension.length):word;
+      return '<span class="journal-file-word"><span class="journal-file-stem">'+esc(start+stem)+'</span>'+
+        (extension||end?'<span class="journal-file-ending">'+esc(extension+end)+'</span>':'')+'</span>';
+    }).join('');
+  }
+  const journalExportResult=filename=>'✓ Exported to '+journalFileName(filename,{quoted:true});
   const transferDefaultName=()=>('Daybook '+reviewDate+'.daybook');
   const transferWhen=()=>now(modelFor(reviewDate));
   function transferSettings(){
@@ -4407,7 +4501,11 @@ ZW Africa/Harare`;
   const transferButtons=(...content)=>`<div class="transfer-buttons">${content.join('')}</div>`;
   const transferSplitButtons=(leading,...trailing)=>
     transferButtons(leading,`<div class="transfer-trailing-actions">${trailing.join('')}</div>`);
-  const transferTitle=value=>`<h2 id="daybook-transfer-title">${esc(value)}</h2>`;
+  function transferTitle(value,filename=null,after=''){
+    const accessible=filename===null?'':' aria-label="'+esc(value+'“'+filename+'”'+after)+'"';
+    return '<h2 id="daybook-transfer-title"'+accessible+'>'+journalText(value)+
+      (filename===null?'':journalFileName(filename,{quoted:true})+esc(after))+'</h2>';
+  }
   const transferCancel=(primary=false)=>transferButton('cancel','Cancel',{primary});
   const transferParagraph=(text,kind='')=>`<p${kind?' class="'+kind+'"':''}>${text}</p>`;
   function transferPosition(){
@@ -4559,7 +4657,7 @@ ZW Africa/Harare`;
   }
   function transferRenderPreview(keepFocus=false){
     const {file,result,changed}=transferPreview, {variant,here,zones}=result;
-    const quote='“'+esc(file.name)+'”', count=file.saved?.length??0;
+    const quote=journalFileName(file.name,{quoted:true}), count=file.saved?.length??0;
     const added=result.saved?.length??0, importedCount=added||Number(!!result.running);
     const preserveOutsideFocus=keepFocus&&!transferSheet?.contains(document.activeElement);
     const activeKey=keepFocus?document.activeElement?.dataset.transferAction:null;
@@ -4578,7 +4676,7 @@ ZW Africa/Harare`;
         transferParagraph('This deletes the <strong>'+transferCount(here.saved.length)+'</strong> here and uses the <strong>'+transferCount(count)+'</strong> and settings from '+quote+'.'+adoptZone)+
         (deletes?transferParagraph('The session running here, “'+esc(here.running.name)+'”, is deleted.'):'')+
         transferParagraph('This can’t be undone.','transfer-note')+changedLine+
-        transferSplitButtons(transferExported?`<span class="transfer-exported transfer-secondary-action">✓ Exported to “${esc(transferExported)}”</span>`:
+        transferSplitButtons(transferExported?`<span class="transfer-exported transfer-secondary-action">${journalExportResult(transferExported)}</span>`:
           transferButton('backup','Export This Journal First…',{left:true}),transferButton('back','Cancel',{primary:true}),transferButton('replace','Replace'));
     }else if(variant==='A'){
       const range=transferRange(file.saved,true);
@@ -4613,7 +4711,7 @@ ZW Africa/Harare`;
         transferConflictBlock(result.conflicts.map(entry=>({...entry,file:project(entry.file)})))+changedLine+
         transferSplitButtons(transferButton('replacement','Replace This Journal…',{left:true}),transferCancel(true));
     }else{
-      body=transferTitle('Daybook can’t import “'+file.name+'”')+transferParagraph(transferReason(result.error))+changedLine+
+      body=transferTitle('Daybook can’t import ',file.name)+transferParagraph(transferReason(result.error))+changedLine+
         transferButtons(transferButton('cancel','OK',{primary:true}));
     }
     transferShow(body,preserveOutsideFocus?null:activeKey&&body.includes('data-transfer-action="'+activeKey+'"')?'[data-transfer-action="'+activeKey+'"]':'[data-default]');
@@ -4632,7 +4730,7 @@ ZW Africa/Harare`;
     const sequence=++transferRead;
     const reading=setTimeout(()=>{
       if(sequence!==transferRead)return;
-      transferShow(transferTitle('Reading “'+input.name+'”…')+
+      transferShow(transferTitle('Reading ',input.name,'…')+
         '<div class="transfer-reading" role="progressbar" aria-label="Reading journal"></div>'+transferButtons(transferCancel(true)));
     },300);
     const pendingFile=input instanceof File?input.text().then(raw=>{
@@ -4646,7 +4744,7 @@ ZW Africa/Harare`;
       transferPreview={file,result:transferResult(file),fingerprint:transferFingerprint(),changed:false};
       transferRenderPreview();
     },err=>{
-      if(sequence===transferRead)transferShow(transferTitle('Couldn’t open “'+input.name+'”')+
+      if(sequence===transferRead)transferShow(transferTitle('Couldn’t open ',input.name)+
         transferParagraph(esc(err?.message||'The file could not be read.'))+transferButtons(transferButton('cancel','OK',{primary:true})));
     }).finally(()=>clearTimeout(reading));
   }
@@ -4785,7 +4883,7 @@ ZW Africa/Harare`;
     }
     if(action==='settings'&&result.variant==='C'&&result.differences.length){
       transferClose({immediate:true});transferApplyCurrentSettings(file);render();
-      showFeedback({title:'Settings updated',name:file.name,action:false,forceHUD:true},!!feedback);
+      showFeedback({title:'Settings updated',name:file.name,fileNameLabel:true,action:false,forceHUD:true},!!feedback);
       return;
     }
     if(action!=='merge'||result.variant!=='B')return;
@@ -4953,7 +5051,7 @@ ZW Africa/Harare`;
       const name=feedback?.fileName;if(!name)return;
       transferSetFocus(transferTrigger);
       transferShow(transferTitle('Show in Finder')+transferParagraph('Finder (stand-in)','transfer-standin')+
-        transferParagraph('“'+esc(name)+'”')+transferButtons(transferButton('cancel','OK',{primary:true})));
+        transferParagraph(journalFileName(name,{quoted:true}))+transferButtons(transferButton('cancel','OK',{primary:true})));
     }
   });
   win.addEventListener('change',e=>{
