@@ -591,6 +591,23 @@ main{max-width:1196px}
   const shortDate=iso=>dateLabel(iso,{month:'short',day:'numeric'});
   const defaultZone='America/New_York', baselineDate='2026-10-19';
   const defaults={iso:baselineDate,timeZone:defaultZone,start:day.start,end:day.end,targets:{...targets},days:[true,true,true,true,true,false,false]};
+  const composerStorageKey='daybook.review-composer.mac.v1';
+  function composerState(model=modelFor(reviewDate)){
+    const {draft,cat,importedRunningID}=model;
+    return {draft,cat,importedRunningID};
+  }
+  function restoreLocalComposer(){
+    try{
+      const state=JSON.parse(localStorage.getItem(composerStorageKey));
+      if(typeof state?.draft==='string'&&state.draft.length<=100&&categories.includes(state.cat)){
+        Object.assign(modelFor(reviewDate),{draft:state.draft,cat:state.cat});
+      }
+    }catch{} // The review file remains usable when the browser denies local storage.
+  }
+  function persistComposer(){
+    const {draft,cat}=composerState();
+    try{localStorage.setItem(composerStorageKey,JSON.stringify({draft,cat}))}catch{}
+  }
   let settingsHistory=[structuredClone(defaults)],journalOrigin=null,defaultsRetired=false,activeJournalFixture='';
   const journalFixtures={
     launch:{origin:'15:00',clock:'16:00'},
@@ -1330,6 +1347,7 @@ main{max-width:1196px}
     const subject=m,temporalBefore=temporalSubjects(subject);
     const msg=change();if(!options.preserveGap)m.gap=null;
     if(!options.temporal)saveTemporalChanges(subject,temporalBefore);
+    persistComposer();
     if(!options.history){
       undoStack.push({label,name:options.historyName??msg?.name,snap});
       if(undoStack.length>50)undoStack.shift();redoStack.length=0;
@@ -1347,6 +1365,7 @@ main{max-width:1196px}
     const paint=()=>{
       if(ticket!==generation)return;
       render();
+      options.restoreEditor?.();
       if(oldID!==newID||options.from)transitionNames(after,{id:newID||oldID,key:bridgeKey});
       markEditorNeighbors(following);
       markChangedSurfaces(changedID,field);
@@ -1389,11 +1408,18 @@ main{max-width:1196px}
   function stop(discard=false){
     if(!m.running||!discard&&clockPaused())return;
     const r={...m.running,e:now(m)},length=liveElapsed(now(m),m.running);
+    const keepsComposer=m.importedRunningID===r.id;
     mutate(discard?'discard':'stop',()=>{
-      m.base=r.e;m.epoch=Date.now();m.running=null;pending=null;
-      if(discard){m.draft=r.name;return {title:'Discarded',name:r.name,cat:r.cat}}
-      if(length<60){m.draft=r.name;if(length<3)return null;pending=r;return {title:'Not saved',name:'under a minute',keep:true}}
-      m.entries.push(r);m.draft='';return savedMsg(r);
+      m.base=r.e;m.epoch=Date.now();m.running=null;m.importedRunningID=null;pending=null;
+      if(discard||length<3){
+        m.draft=r.name;if(keepsComposer)m.cat=r.cat;
+        return discard?{title:'Discarded',name:r.name,cat:r.cat}:null;
+      }
+      if(length<60){
+        if(!keepsComposer)m.draft=r.name;
+        pending={...r,keepsComposer};return {title:'Not saved',name:'under a minute',keep:true};
+      }
+      m.entries.push(r);if(!keepsComposer)m.draft='';return savedMsg(r);
     },{historyName:r.name,focus:()=>row(r.id)||$('#draft')});
   }
   function start(name,cat,source){
@@ -1401,14 +1427,14 @@ main{max-width:1196px}
     const id='new'+(++serial),at=now(m),previous=m.running;
     mutate(source?(previous?'switch':'continue'):'start',()=>{
       if(previous&&at>previous.s)m.entries.push({...previous,e:at});
-      pending=null;m.base=at;m.epoch=Date.now();m.running={id,s:at,name,cat};m.cat=cat;m.draft='';
+      pending=null;m.base=at;m.epoch=Date.now();m.running={id,s:at,name,cat};m.importedRunningID=null;m.cat=cat;m.draft='';
       return source?{title:previous?'Switched to':'Continued',name,cat}:null;
     },{historyName:name,from:source?.id,to:id,focus:()=>win.querySelector('[data-action=stop]')});
   }
   function keep(){
     if(!pending||clockPaused())return;
-    const r=pending;
-    mutate('keep',()=>{m.entries.push(r);m.draft='';pending=null;return savedMsg(r)},{focus:()=>row(r.id)});
+    const {keepsComposer,...r}=pending;
+    mutate('keep',()=>{m.entries.push(r);if(!keepsComposer)m.draft='';pending=null;return savedMsg(r)},{focus:()=>row(r.id)});
   }
   function freezeEditorHeight(frame){
     const height=frame.getBoundingClientRect().height;
@@ -1487,15 +1513,15 @@ main{max-width:1196px}
     edit=null;m.gap=r;m.gapCat='learn';m.gapName='';render();
     revealEditor($('#gapName'),false,temporary?row(id):null);
   }
-  function rename(id,card=false){
+  function rename(id,card=false,{text,focus=true}={}){
     const r=entry(id);if(!r)return;
     if(edit||m.gap)cancelEditor(false,false);
     const label=card&&m.running?.id===id?win.querySelector('.run-title'):row(id)?.querySelector('.entry-name');
     if(!label)return;
-    const input=document.createElement('input');input.className='rename';input.maxLength=100;input.value=r.name;
+    const input=document.createElement('input');input.className='rename';input.maxLength=100;input.value=text??r.name;
     input.setAttribute('aria-label','Session name');input.autocomplete='off';
     if(label.matches('button')){input.classList.add('name');label.replaceWith(input)}else label.replaceChildren(input);
-    edit={type:'rename',id,card,label};input.focus();input.select();
+    edit={type:'rename',id,card,label};if(focus){input.focus();input.select()}
   }
   function commitRename(input){
     if(edit?.type!=='rename')return;
@@ -1514,7 +1540,7 @@ main{max-width:1196px}
   }
   function move(id,cat){
     const r=entry(id);if(!r||r.cat===cat)return;
-    mutate('category change',()=>{r.cat=cat;if(r===m.running)m.cat=cat;return {title:'Moved to '+names[cat],name:r.name,metric:'+'+duration((r.e??now(m))-r.s),cat,id}},{focus:()=>row(id)});
+    mutate('category change',()=>{r.cat=cat;if(r===m.running&&m.importedRunningID!==r.id)m.cat=cat;return {title:'Moved to '+names[cat],name:r.name,metric:'+'+duration((r.e??now(m))-r.s),cat,id}},{focus:()=>row(id)});
   }
   function remove(id){
     const r=entry(id);if(!r)return;if(r===m.running){stop(true);return}
@@ -1675,6 +1701,7 @@ main{max-width:1196px}
   const targetSelector='.session,.gap-row,.interval,.compose.running';
   function pick(key,k){
     m[key]=k;
+    if(key==='cat')persistComposer();
     const btn=win.querySelector(`[data-picker="${key}"][data-cat="${k}"]`);if(!btn)return;
     for(const b of btn.parentElement.children){b.setAttribute('aria-pressed',String(b===btn));b.tabIndex=b===btn?0:-1}
     const form=btn.closest('form');form.classList.remove('ship','learn');form.classList.add(k);
@@ -1687,6 +1714,7 @@ main{max-width:1196px}
   win.addEventListener('input',e=>{
     const el=e.target;
     if(el.id==='draft'||el.id==='gapName'){m[el.id]=el.value;updateNaming()}
+    if(el.id==='draft')persistComposer();
     if(el.dataset.time&&edit?.type==='times')readTime(el);
   });
   win.addEventListener('submit',e=>{
@@ -1742,7 +1770,7 @@ main{max-width:1196px}
   window.addEventListener('blur',()=>closeMenu());
   for(const event of ['scroll','resize'])window.addEventListener(event,()=>{if(menu&&(event==='resize'||Number(menu.dataset.scrollTop)!==scrollY||Number(menu.dataset.scrollLeft)!==scrollX))closeMenu();if(feedback){placeHUD();if(event==='resize')fitGapDraftName()}},{passive:true});
   win.addEventListener('focusout',e=>{
-    if(e.target.matches('.rename')&&e.target.isConnected)commitRename(e.target);
+    if(e.target.matches('.rename')&&e.target.isConnected&&!(transferSheet&&transferFocus===win))commitRename(e.target);
     if(e.target.dataset.time&&edit?.type==='times')syncTimes();
   });
   win.addEventListener('focusin',e=>{
@@ -3259,9 +3287,10 @@ ZW Africa/Harare`;
     if(typeof transferReset==='function')archive.clear();
     const empty=temporal?modelFor(reviewDate):seed('12:00');
     days.clear();
-    days.set(reviewDate,{...empty,iso:reviewDate,base:at,entries:[],running:null,draft:'',cat:'ship'});
+    days.set(reviewDate,{...empty,iso:reviewDate,base:at,entries:[],running:null,importedRunningID:null,draft:'',cat:'ship'});
     history.replaceState(null,'','#today');
     route={scope:'today',iso:reviewDate};m=modelFor(reviewDate);
+    persistComposer();
     selectedDay=reviewDate;tables.clear();expanded=false;preferredRow=preferredInterval=null;
     const paint=()=>{
       if(ticket!==generation)return;
@@ -3541,6 +3570,7 @@ ZW Africa/Harare`;
   }
   function projectTemporalSources(){
     const clock=clockState(),current=timeReviewPoint(clock.valid).iso,previous=reviewDate;
+    const previousModel=days.get(previous);
     const models=new Map();
     function projectedModel(iso){
       if(!models.has(iso)){
@@ -3560,12 +3590,17 @@ ZW Africa/Harare`;
           viewStart:s,viewEnd:e,sliceISO:iso, carryIn:iso>first,carryOut:end>next||source.end==null&&iso<current};
         if(live){
           const model=projectedModel(iso);
-          model.running=slice;model.cat=slice.cat;
+          model.running=slice;
+          if(previousModel?.importedRunningID===slice.id)Object.assign(model,composerState(previousModel));
+          else model.cat=slice.cat;
         }else projectedModel(iso).entries.push(slice);
       }
     }
     const currentModel=projectedModel(current);
-    if(previous!==current&&days.get(previous)?.draft)currentModel.draft=days.get(previous).draft;
+    if(previous!==current&&previousModel){
+      currentModel.draft=previousModel.draft;
+      if(!currentModel.running)currentModel.cat=previousModel.cat;
+    }
     days.clear();for(const [iso,model] of models)days.set(iso,model);
     reviewDate=current;currentMonday=monday(current);
     if(route.scope==='today')route={scope:'today',iso:current};
@@ -3604,7 +3639,11 @@ ZW Africa/Harare`;
     pending=structuredClone(snap.pending);
     projectTemporalSources();
     const restored=modelFor(snap.model.iso);
-    restored.draft=snap.model.draft;restored.cat=snap.model.cat;
+    Object.assign(restored,composerState(snap.model));
+    const today=modelFor(reviewDate);
+    if(today!==restored&&snap.model.importedRunningID&&today.running?.id===snap.model.importedRunningID){
+      Object.assign(today,composerState(snap.model));
+    }
     return true;
   }
   function reviewRowTime(r){
@@ -3730,12 +3769,13 @@ ZW Africa/Harare`;
     marker.style.left=pct(clamp((edit.e-edit.lo)/(edit.hi-edit.lo)));
     syncTimes(document.activeElement.matches('[data-time]')?document.activeElement:null);
   }
-  function gapFilledFeedback(typedName){
+  function gapFilledFeedback(typedName,{preserveComposer=false}={}){
     const today=modelFor(reviewDate), name=typedName.trim();
     const feedback={title:'Not saved',name:'the gap was filled',action:false,forceHUD:true,noCheck:true};
     if(!name)return feedback;
-    if(!today.draft.trim()){
+    if(!preserveComposer&&!today.draft.trim()){
       today.draft=typedName;
+      persistComposer();
       if($('#draft'))$('#draft').value=today.draft;
     }else{
       return {...feedback,action:true,gapDraft:typedName,actionLabel:`Use “${typedName}”`,actionCommand:'use-gap-draft'};
@@ -3746,6 +3786,7 @@ ZW Africa/Harare`;
     const draft=feedback?.gapDraft;
     if(!draft||feedback.leaving)return;
     modelFor(reviewDate).draft=draft;
+    persistComposer();
     clearFeedback();
     const field=$('#draft');
     if(field){field.value=draft;updateNaming();field.focus({preventScroll:true})}
@@ -4588,6 +4629,13 @@ ZW Africa/Harare`;
   function transferSetFocus(source){
     transferFocus=source?.isConnected?source:document.activeElement instanceof HTMLElement?document.activeElement:null;
   }
+  function transferRenameDraft(){
+    const input=win.querySelector('.rename');
+    return transferFocus===win&&edit?.type==='rename'&&input?{id:edit.id,card:edit.card,text:input.value}:null;
+  }
+  function restoreTransferRename(draft){
+    if(draft)rename(draft.id,draft.card,{text:draft.text,focus:false});
+  }
   function transferReset(restoreFixtures=false){
     if(transferSheet)transferClose({restore:false,immediate:true});
     transferDrag=0;win.classList.remove('transfer-drop');
@@ -4798,7 +4846,7 @@ ZW Africa/Harare`;
       actionLabel:'Show in Finder',actionCommand:'transfer-reveal',forceHUD:true,fileName:name},!!feedback);
     window.daybookSettings?.showJournalResult?.('export',record.saved.length,source);
   }
-  function transferSetDays(file,{replace,saved=file.saved,running=file.running,existing=[]}){
+  function transferSetDays(file,{replace,saved=file.saved,running=file.running,existing=[],composer=null}){
     const records=[...saved,...(running?[running]:[])];
     for(const record of records){
       const allocated=/^new(\d+)$/.exec(record.id);
@@ -4812,33 +4860,41 @@ ZW Africa/Harare`;
       if(replace){archive.clear();pending=null}
 
       temporal.replaceAbsoluteRecords([...existing,...records.map(record=>transferCanonical(record,zone))],true);
-      m=modelFor(route.scope==='day'?route.iso:reviewDate);
-      return;
+    }else{
+      const old=modelFor(reviewDate),clock=now(old);
+      if(replace){
+        archive.clear();days.clear();
+        days.set(reviewDate,{...seed(controls.clock.value),iso:reviewDate,entries:[],running:null,base:clock,epoch:Date.now(),draft:''});
+        pending=null;
+      }
+      for(const record of saved){
+        const {iso,...r}=record;
+        modelFor(iso).entries.push(r);
+      }
+      if(running){
+        const live=modelFor(reviewDate), {iso,...r}=running;
+        live.running=r;live.base=clock;live.epoch=Date.now();live.cat=r.cat;
+      }
     }
-    const old=modelFor(reviewDate),clock=now(old);
-    if(replace){
-      archive.clear();days.clear();
-      days.set(reviewDate,{...seed(controls.clock.value),iso:reviewDate,entries:[],running:null,base:clock,epoch:Date.now(),draft:''});
-      pending=null;
-    }
-    for(const record of saved){
-      const {iso,...r}=record;
-      modelFor(iso).entries.push(r);
-    }
-    if(running){
-      const live=modelFor(reviewDate), {iso,...r}=running;
-      live.running=r;live.base=clock;live.epoch=Date.now();live.cat=r.cat;
+    if(composer){
+      const importedRunningID=running?.id??(replace?null:composer.importedRunningID);
+      Object.assign(modelFor(reviewDate),{...composer,importedRunningID});
     }
     m=modelFor(route.scope==='day'?route.iso:reviewDate);
   }
   function transferReplaceJournal(file,adopt){
     const source=transferFocus,zone=transferZoneOf(file.settings,file.date);
+    const composer=composerState(),renameDraft=transferRenameDraft();
+    const gap=source===win?transferGapDraft():null;
     const zoneChange=zone!==transferZoneOf(transferSettings());
     transferClose({immediate:true});activeTransition?.skipTransition();clearFeedback();
     undoStack.length=redoStack.length=0;accountedTargets.clear();
     edit=null;lastMinute=-1;
+    let gapRecovery=null;
     const finish=()=>{
-      showFeedback({title:adopt?'Imported':'Journal replaced',name:transferCount(file.saved.length),action:false,forceHUD:true});
+      showFeedback(gapRecovery?.gapDraft?gapRecovery:{
+        title:adopt?'Imported':'Journal replaced',name:transferCount(file.saved.length),action:false,forceHUD:true
+      });
       window.daybookSettings?.showJournalResult?.('import',file.saved.length,source);
     };
     const change=()=>{
@@ -4846,7 +4902,10 @@ ZW Africa/Harare`;
       // Capture the current instant in the receiving zone before replacing its settings.
       if(zoneChange&&!temporal?.absoluteRecords?.())temporal?.replaceAbsoluteRecords?.([],true);
       transferSetSettings(transferSettingsInZone(file.settings,zone),true);
-      transferSetDays(file,{replace:true});render();transferRestoreFocus();
+      transferSetDays(file,{replace:true,composer});
+      gapRecovery=transferKeepGap(gap);
+      persistComposer();render();
+      restoreTransferRename(renameDraft);transferRestoreFocus();
     };
     if(document.startViewTransition&&!motion.matches){
       win.classList.add('transfer-journal-animation');
@@ -4857,16 +4916,24 @@ ZW Africa/Harare`;
       });
     }else{change();finish()}
   }
+  function transferGapDraft(){
+    if(!m.gap)return null;
+    const {s,e}=m.gap;
+    const instant=value=>m.absolute?temporalDayStart(m.iso)+value:wallInstant(m.iso,value);
+    return {...m.gap,iso:m.iso,start:instant(s),end:instant(e),name:m.gapName,category:m.gapCat};
+  }
   function transferKeepGap(gap){
     if(!gap)return null;
-    const candidates=derive(m).segments.filter(record=>record.gap&&record.s<gap.e&&record.e>gap.s);
-    const overlap=record=>Math.min(record.e,gap.e)-Math.max(record.s,gap.s);
-    const current=candidates.find(record=>record.id===gap.id)||candidates.sort((a,b)=>overlap(b)-overlap(a))[0];
+    const base=m.absolute?temporalDayStart(m.iso):null;
+    const [s,e]=base===null?[gap.s,gap.e]:[gap.start-base,gap.end-base];
+    const candidates=m.absolute||gap.iso===m.iso?derive(m).segments.filter(record=>record.gap&&record.s<e&&record.e>s):[];
+    const overlap=record=>Math.min(record.e,e)-Math.max(record.s,s);
+    const current=candidates.find(record=>record.s===s)||candidates.sort((a,b)=>overlap(b)-overlap(a))[0];
     if(!current){
       m.gap=null;
-      return gapFilledFeedback(gap.name);
+      return gapFilledFeedback(gap.name,{preserveComposer:true});
     }
-    m.gap={...current,changed:gap.changed||current.s!==gap.s||current.e!==gap.e};
+    m.gap={...current,changed:gap.changed||current.s!==s||current.e!==e};
     m.gapName=gap.name;m.gapCat=gap.category;
     return null;
   }
@@ -4882,22 +4949,27 @@ ZW Africa/Harare`;
       return;
     }
     if(action==='settings'&&result.variant==='C'&&result.differences.length){
+      const renameDraft=transferRenameDraft();
+      if(renameDraft)edit=null;
       transferClose({immediate:true});transferApplyCurrentSettings(file);render();
+      restoreTransferRename(renameDraft);
       showFeedback({title:'Settings updated',name:file.name,fileNameLabel:true,action:false,forceHUD:true},!!feedback);
       return;
     }
     if(action!=='merge'||result.variant!=='B')return;
     const useToday=!!$('#transfer-use-settings')?.checked;
     const previous=transferSnapshot(),added=result.saved.length||Number(!!result.running),count=transferCount(added);
-    const source=transferFocus,gap=m.gap&&{...m.gap,name:m.gapName,category:m.gapCat};
+    const source=transferFocus,gap=transferGapDraft();
+    const composer=composerState(),renameDraft=transferRenameDraft();
     transferClose({immediate:true});undoStack.length=redoStack.length=0;
     mutate('import',()=>{
       const settings=transferSettingsInZone(file.settings,result.zones.localZone);
       transferSetSettings(settings);
       if(useToday)transferApplyCurrentSettings(file);
-      transferSetDays(file,{replace:false,saved:result.saved,running:result.running,existing:previous.canonical});
+      transferSetDays(file,{replace:false,saved:result.saved,running:result.running,existing:previous.canonical,composer});
       return transferKeepGap(gap)??{title:'Imported',name:count,forceHUD:true};
     },{history:true,temporal:true,preserveGap:true,
+      restoreEditor:()=>restoreTransferRename(renameDraft),
       afterFeedback:()=>window.daybookSettings?.showJournalResult?.('import',added,source)});
     undoStack.push({label:'import',name:count,journal:previous,appliedSettings:transferSettings()});
   }
@@ -5099,6 +5171,7 @@ ZW Africa/Harare`;
   }};
 
   installTimeReview();
+  restoreLocalComposer();
   show();focusFirstComposer();setInterval(tick,1000);
 })();
 
